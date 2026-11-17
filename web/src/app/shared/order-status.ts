@@ -2,15 +2,15 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { OrderStatus } from '../core/api/models';
 
 const customerLabels: Record<OrderStatus, string> = {
-  Placed: 'Waiting for the business to accept',
+  Placed: 'Waiting for kitchen',
   Accepted: 'Accepted',
-  Preparing: 'Being prepared',
+  Preparing: 'Being cooked',
   OutForDelivery: 'On the way',
   Delivered: 'Delivered',
-  Rejected: 'Rejected',
+  Rejected: 'Not accepted',
   Expired: 'Not accepted in time',
   CancelledByCustomer: 'Cancelled by you',
-  CancelledByOwner: 'Cancelled by the business',
+  CancelledByOwner: 'Cancelled by kitchen',
 };
 
 const ownerLabels: Record<OrderStatus, string> = {

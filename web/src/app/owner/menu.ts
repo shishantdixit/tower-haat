@@ -5,18 +5,21 @@ import { errorMessage } from '../core/api/errors';
 import { OwnerItem } from '../core/api/models';
 import { RupeesPipe } from '../shared/formatting';
 import { VegMark } from '../shared/veg-mark';
+import { Icon } from '../shared/icon';
+import { KitchenArt } from '../shared/kitchen-art';
+import { PageHeader } from '../shared/page-header';
 
 /** B-03: the owner's menu, with a one-tap "available today" switch per item. */
 @Component({
   selector: 'app-menu',
-  imports: [RouterLink, RupeesPipe, VegMark],
+  imports: [RouterLink, RupeesPipe, VegMark, Icon, KitchenArt, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner">← My business</a></p>
-    <div class="row head">
-      <h1>Menu</h1>
-      <a class="button primary" routerLink="new">+ Add item</a>
-    </div>
+    <app-page-header title="Menu" back="/owner" backLabel="My kitchen">
+      <a class="button primary small" routerLink="new"
+        ><app-icon name="plus" [size]="16" /> Add dish</a
+      >
+    </app-page-header>
 
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
@@ -24,78 +27,106 @@ import { VegMark } from '../shared/veg-mark';
 
     @if (items(); as list) {
       @if (list.length === 0) {
-        <p class="muted">No items yet. Add your first dish or product.</p>
+        <div class="empty">
+          <span class="art"><app-icon name="list" [size]="30" /></span>
+          <h2>Add your first dish</h2>
+          <p>A clear name, price and photo help neighbours decide quickly.</p>
+          <a class="button primary" routerLink="new">Add dish</a>
+        </div>
+      } @else {
+        <p class="muted small hint">Switch a dish off when it is not available today.</p>
       }
-      <div class="stack">
+      <div class="list">
         @for (item of list; track item.id) {
           <div class="card item" [class.off]="item.isHidden || !item.isAvailableToday">
+            <a class="photo" [routerLink]="item.id">
+              @if (item.photoUrl) {
+                <img [src]="item.photoUrl" alt="" loading="lazy" />
+              } @else {
+                <app-kitchen-art [name]="item.name" [iconSize]="40" />
+              }
+            </a>
             <a class="text" [routerLink]="item.id">
-              <span class="row name">
+              <span class="name">
                 <app-veg-mark [isVeg]="item.isVeg" />
-                <strong>{{ item.name }}</strong>
+                <strong class="ellipsis">{{ item.name }}</strong>
               </span>
-              <span
-                >{{ item.price | rupees }}
+              <span class="small"
+                ><strong>{{ item.price | rupees }}</strong>
                 @if (item.dailyLimit !== null) {
-                  <span class="muted"> · {{ item.dailyLimit }} a day</span>
+                  <span class="muted">
+                    · {{ item.soldToday }}/{{ item.dailyLimit }} sold today</span
+                  >
                 }
               </span>
               @if (item.isHidden) {
-                <span class="tag">Hidden</span>
+                <span class="pill">Hidden from menu</span>
+              } @else if (item.isSoldOut) {
+                <span class="pill danger">Sold out</span>
               }
             </a>
-            <label class="check today">
-              <input
-                type="checkbox"
-                [checked]="item.isAvailableToday"
-                [disabled]="busy() === item.id"
-                (change)="setAvailable(item, $any($event.target).checked)"
-              />
-              <span>Today</span>
-            </label>
+            <input
+              type="checkbox"
+              class="switch"
+              [attr.aria-label]="item.name + ' available today'"
+              [checked]="item.isAvailableToday"
+              [disabled]="busy() === item.id"
+              (change)="setAvailable(item, $any($event.target).checked)"
+            />
           </div>
         }
       </div>
     }
   `,
   styles: `
-    .head {
-      justify-content: space-between;
+    .hint {
+      margin-top: -8px;
     }
-    .head a {
-      text-decoration: none;
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .item {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      padding: 12px;
+      padding: 10px 14px 10px 10px;
     }
+    .item.off .photo,
     .item.off .text {
-      opacity: 0.6;
+      opacity: 0.5;
+    }
+    .photo {
+      width: 64px;
+      height: 64px;
+      overflow: hidden;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo ::ng-deep .initial {
+      font-size: 1.5rem;
     }
     .text {
       display: flex;
+      flex: 1;
       flex-direction: column;
+      align-items: flex-start;
       gap: 2px;
+      min-width: 0;
       color: inherit;
       text-decoration: none;
-      min-width: 0;
     }
     .name {
-      flex-wrap: nowrap;
-    }
-    .tag {
-      align-self: flex-start;
-      padding: 1px 8px;
-      border-radius: 999px;
-      background: var(--th-border);
-      font-size: 0.75rem;
-    }
-    .today {
+      display: flex;
       align-items: center;
-      font-size: 0.875rem;
+      gap: 6px;
+      max-width: 100%;
     }
   `,
 })

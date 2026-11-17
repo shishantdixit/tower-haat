@@ -15,6 +15,9 @@ import { SaveProfileRequest, Society, Tower } from '../core/api/models';
 import { SocietyApi } from '../core/api/society.api';
 import { AuthService } from '../core/auth/auth.service';
 import { PushService } from '../core/push/push.service';
+import { Brand } from '../shared/brand';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 
 /**
  * Sign-up and profile editing: name, then tower and flat picked from the society's
@@ -22,12 +25,17 @@ import { PushService } from '../core/push/push.service';
  */
 @Component({
   selector: 'app-profile-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Brand, Icon, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>{{ mode() === 'signup' ? 'Welcome to TowerHaat' : 'My profile' }}</h1>
     @if (mode() === 'signup') {
-      <p class="muted">Tell us who you are and where to deliver.</p>
+      <div class="welcome">
+        <app-brand [size]="40" />
+        <h1>Where should we deliver?</h1>
+        <p class="muted">Tell us your name and flat. Kitchens deliver right to your door.</p>
+      </div>
+    } @else {
+      <app-page-header title="Edit profile" back="/account" backLabel="Account" />
     }
 
     <form class="stack card" [formGroup]="form" (ngSubmit)="save()">
@@ -46,9 +54,12 @@ import { PushService } from '../core/push/push.service';
           </select>
         </label>
       } @else if (societies().length === 1) {
-        <p>
-          <strong>{{ societies()[0].name }}</strong
-          >, {{ societies()[0].city }}
+        <p class="society">
+          <app-icon name="building" />
+          <span
+            ><strong>{{ societies()[0].name }}</strong
+            ><small class="muted">{{ societies()[0].city }}</small></span
+          >
         </p>
       }
 
@@ -114,40 +125,57 @@ import { PushService } from '../core/push/push.service';
         <p class="success" role="status">Saved.</p>
       }
 
-      <button class="primary block" type="submit" [disabled]="busy()">
-        {{ isEdit() ? 'Save' : 'Continue' }}
+      <button class="primary large block" type="submit" [disabled]="busy()">
+        {{ isEdit() ? 'Save changes' : 'Start ordering' }}
       </button>
     </form>
 
     @if (isEdit()) {
-      <div class="card stack danger-zone">
+      <div class="card stack-sm danger-zone">
         <h2>Delete my account</h2>
-        <p class="muted">
+        <p class="muted small">
           Removes your name, phone and flat from TowerHaat and signs you out. Past orders keep the
-          details written on them for the businesses' records. This cannot be undone.
+          details written on them for the kitchens' records. This cannot be undone.
         </p>
         @if (deleteError()) {
           <p class="error" role="alert">{{ deleteError() }}</p>
         }
         <button type="button" class="danger" [disabled]="busy()" (click)="deleteAccount()">
-          Delete my account
+          <app-icon name="trash" [size]="18" /> Delete my account
         </button>
       </div>
-      <p class="muted small">
-        <a routerLink="/privacy">Privacy notice</a> · <a routerLink="/terms">Terms of use</a>
-      </p>
     }
   `,
   styles: `
+    .welcome {
+      margin: 12px 0 20px;
+    }
+    .welcome h1 {
+      margin-top: 20px;
+    }
+    .society {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--th-surface-2);
+    }
+    .society app-icon {
+      color: var(--th-primary);
+    }
+    .society span {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
+    }
     .danger-zone {
       margin-top: 24px;
     }
     .danger-zone h2,
     .danger-zone p {
       margin: 0;
-    }
-    .small {
-      font-size: 0.875rem;
     }
     .pair > .field {
       flex: 1 1 120px;

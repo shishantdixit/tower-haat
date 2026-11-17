@@ -1,20 +1,18 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../core/api/errors';
+import { PageHeader } from '../shared/page-header';
 
 /** The newest warnings and errors from the server's log, newest first. */
 @Component({
   selector: 'app-error-log',
-  imports: [RouterLink],
+  imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin">← Admin</a></p>
-    <div class="row head">
-      <h1>Error log</h1>
+    <app-page-header title="Error log" back="/admin" backLabel="Admin">
       <button type="button" [disabled]="busy()" (click)="load()">Refresh</button>
-    </div>
+    </app-page-header>
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }

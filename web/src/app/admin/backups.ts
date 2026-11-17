@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../core/api/errors';
+import { PageHeader } from '../shared/page-header';
 
 interface BackupFile {
   name: string;
@@ -14,11 +14,10 @@ interface BackupFile {
 /** Nightly database backups on the server; download one now and then to keep a copy elsewhere. */
 @Component({
   selector: 'app-backups',
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [PageHeader, DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin">← Admin</a></p>
-    <h1>Backups</h1>
+    <app-page-header title="Backups" back="/admin" backLabel="Admin" />
     <p class="muted">
       A copy of the database is made every night and kept for 14 days on the server. Download one
       every week or so and keep it somewhere else, such as Google Drive.

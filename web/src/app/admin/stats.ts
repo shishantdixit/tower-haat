@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../core/api/errors';
 import { RupeesPipe } from '../shared/formatting';
+import { PageHeader } from '../shared/page-header';
 
 interface PilotStats {
   activeBusinesses: number;
@@ -31,11 +31,10 @@ interface PilotStats {
 /** The pilot's numbers: orders a day and how they ended, disputes, and each business. */
 @Component({
   selector: 'app-stats',
-  imports: [RouterLink, DatePipe, RupeesPipe],
+  imports: [PageHeader, DatePipe, RupeesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin">← Admin</a></p>
-    <h1>Pilot stats</h1>
+    <app-page-header title="Pilot stats" back="/admin" backLabel="Admin" />
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }

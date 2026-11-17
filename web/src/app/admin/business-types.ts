@@ -1,17 +1,16 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { BusinessAdminApi } from '../core/api/business.api';
 import { errorMessage } from '../core/api/errors';
 import { BusinessType, Category } from '../core/api/models';
+import { PageHeader } from '../shared/page-header';
 
 /** A-03: business types and categories, editable without a code change. */
 @Component({
   selector: 'app-business-types',
-  imports: [RouterLink],
+  imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin">← Admin</a></p>
-    <h1>Types and categories</h1>
+    <app-page-header title="Types and categories" back="/admin" backLabel="Admin" />
     <p class="muted">
       Types with ordering get a menu and orders; the others get a profile and enquiries.
     </p>

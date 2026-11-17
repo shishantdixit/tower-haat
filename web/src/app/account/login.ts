@@ -10,82 +10,195 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api/errors';
 import { AuthService } from '../core/auth/auth.service';
+import { Brand } from '../shared/brand';
+import { Icon } from '../shared/icon';
 
 /** Phone number, then the 6-digit code (C-01). */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
-  styles: `
-    .legal-links {
-      margin-top: 16px;
-      font-size: 0.875rem;
-    }
-  `,
+  imports: [ReactiveFormsModule, RouterLink, Brand, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Society ka apna bazaar</h1>
-    <p class="muted">Kitchens, sellers, tuition and services from your society, in one place.</p>
+    <section class="hero">
+      <app-brand [size]="44" />
+      <h1>Ghar ka khana,<br />aapki society mein</h1>
+      <p>Order home-cooked meals, snacks and cakes from kitchens in your own society.</p>
+      <ul class="perks">
+        <li><app-icon name="kitchen" [size]="18" /> Neighbourhood home chefs</li>
+        <li><app-icon name="scooter" [size]="18" /> Delivered to your flat</li>
+        <li><app-icon name="qr" [size]="18" /> Pay by UPI or cash</li>
+      </ul>
+    </section>
 
-    @if (step() === 'phone') {
-      <form class="stack card" [formGroup]="phoneForm" (ngSubmit)="sendCode()">
-        <label class="field">
-          <span>Mobile number</span>
+    <section class="sheet">
+      @if (step() === 'phone') {
+        <form class="stack" [formGroup]="phoneForm" (ngSubmit)="sendCode()">
+          <div>
+            <h2>Sign in or sign up</h2>
+            <p class="muted small">We'll send a 6-digit code to your mobile.</p>
+          </div>
+          <label class="phone">
+            <span class="cc">+91</span>
+            <input
+              type="tel"
+              inputmode="numeric"
+              autocomplete="tel-national"
+              placeholder="Mobile number"
+              aria-label="Mobile number"
+              [formControl]="phone"
+            />
+          </label>
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+          <button class="primary large block" type="submit" [disabled]="busy() || phone.invalid">
+            Get code <app-icon name="arrow" [size]="18" />
+          </button>
+        </form>
+      } @else {
+        <form class="stack" [formGroup]="codeForm" (ngSubmit)="verify()">
+          <div>
+            <h2>Enter the code</h2>
+            <p class="muted small">
+              Sent to <strong>+91 {{ phone.value }}</strong> ·
+              <button class="link" type="button" (click)="changeNumber()">Change</button>
+            </p>
+          </div>
+          @if (developmentCode()) {
+            <div class="callout amber">
+              <app-icon name="info" />
+              <span
+                >SMS is not set up yet. Your code is <strong>{{ developmentCode() }}</strong></span
+              >
+            </div>
+          }
           <input
-            type="tel"
-            inputmode="numeric"
-            autocomplete="tel-national"
-            placeholder="98765 43210"
-            [formControl]="phone"
-          />
-        </label>
-        @if (error()) {
-          <p class="error" role="alert">{{ error() }}</p>
-        }
-        <button class="primary block" type="submit" [disabled]="busy() || phone.invalid">
-          Get code
-        </button>
-      </form>
-    } @else {
-      <form class="stack card" [formGroup]="codeForm" (ngSubmit)="verify()">
-        <p>
-          Enter the 6-digit code sent to <strong>{{ phone.value }}</strong
-          >.
-          <button class="link" type="button" (click)="changeNumber()">Change</button>
-        </p>
-        @if (developmentCode()) {
-          <p class="muted">Development mode, no SMS sent. Code: {{ developmentCode() }}</p>
-        }
-        <label class="field">
-          <span>Code</span>
-          <input
+            class="code"
             type="text"
             inputmode="numeric"
             autocomplete="one-time-code"
             maxlength="6"
+            placeholder="••••••"
+            aria-label="6-digit code"
             [formControl]="code"
           />
-        </label>
-        @if (error()) {
-          <p class="error" role="alert">{{ error() }}</p>
-        }
-        <button class="primary block" type="submit" [disabled]="busy() || code.invalid">
-          Sign in
-        </button>
-        <button
-          class="link"
-          type="button"
-          [disabled]="busy() || resendIn() > 0"
-          (click)="sendCode()"
-        >
-          {{ resendIn() > 0 ? 'Resend code in ' + resendIn() + 's' : 'Resend code' }}
-        </button>
-      </form>
-    }
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+          <button class="primary large block" type="submit" [disabled]="busy() || code.invalid">
+            Verify and continue
+          </button>
+          <button
+            class="link resend"
+            type="button"
+            [disabled]="busy() || resendIn() > 0"
+            (click)="sendCode()"
+          >
+            {{ resendIn() > 0 ? 'Resend code in ' + resendIn() + 's' : 'Resend code' }}
+          </button>
+        </form>
+      }
 
-    <p class="muted small legal-links">
-      By continuing you agree to the <a routerLink="/terms">terms of use</a> and
-      <a routerLink="/privacy">privacy notice</a>.
-    </p>
+      <p class="legal">
+        By continuing you agree to the <a routerLink="/terms">terms of use</a> and
+        <a routerLink="/privacy">privacy notice</a>.
+      </p>
+    </section>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100dvh - 2 * var(--th-gap));
+      margin: calc(-1 * max(var(--th-gap), env(safe-area-inset-top))) calc(-1 * var(--th-gap))
+        calc(-1 * var(--th-gap));
+    }
+    .hero {
+      padding: calc(28px + env(safe-area-inset-top)) 24px 56px;
+      background:
+        radial-gradient(circle at 85% 10%, rgb(255 255 255 / 0.18), transparent 40%),
+        linear-gradient(160deg, #f0703f 0%, #e4572e 45%, #b8361a 100%);
+      color: #fff;
+    }
+    .hero app-brand ::ng-deep rect {
+      fill: rgb(255 255 255 / 0.18);
+    }
+    .hero app-brand ::ng-deep .word span {
+      color: #ffd9c7;
+    }
+    h1 {
+      margin: 28px 0 10px;
+      font-size: 2rem;
+      line-height: 1.15;
+    }
+    .hero p {
+      max-width: 340px;
+      margin: 0;
+      opacity: 0.92;
+    }
+    .perks {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 22px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.9375rem;
+      font-weight: 650;
+    }
+    .perks li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sheet {
+      flex: 1;
+      margin-top: -28px;
+      padding: 28px 24px calc(24px + env(safe-area-inset-bottom));
+      border-radius: 28px 28px 0 0;
+      background: var(--th-surface);
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+    }
+    .sheet p {
+      margin: 0;
+    }
+    .phone {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--th-border);
+      border-radius: 14px;
+    }
+    .phone:focus-within {
+      border-color: var(--th-text);
+    }
+    .cc {
+      padding: 0 4px 0 16px;
+      font-weight: 700;
+    }
+    .phone input {
+      border: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .code {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 0.5em;
+      text-align: center;
+    }
+    .resend {
+      align-self: center;
+    }
+    .legal {
+      margin-top: 24px !important;
+      color: var(--th-muted);
+      font-size: 0.8125rem;
+      text-align: center;
+    }
   `,
 })
 export default class Login {

@@ -10,6 +10,8 @@ import { RupeesPipe } from '../shared/formatting';
 import { OrderStatusPipe, minutesLeft } from '../shared/order-status';
 import { PaymentLabelPipe } from '../shared/payment-status';
 import { pollWhileVisible } from '../shared/poll';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 
 const TABS: { tab: OwnerOrderTab; label: string }[] = [
   { tab: 'New', label: 'New' },
@@ -21,18 +23,24 @@ const TABS: { tab: OwnerOrderTab; label: string }[] = [
 /** B-05: orders by status, updated live; a slow refresh covers dropped connections. */
 @Component({
   selector: 'app-owner-orders',
-  imports: [RouterLink, DatePipe, RupeesPipe, OrderStatusPipe, PaymentLabelPipe],
+  imports: [RouterLink, DatePipe, RupeesPipe, OrderStatusPipe, PaymentLabelPipe, Icon, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner">← My business</a></p>
-    <div class="row head">
-      <h1>Orders</h1>
-      <a routerLink="/owner/prep">Prep summary</a>
-    </div>
+    <app-page-header title="Orders" back="/owner" backLabel="My kitchen">
+      <a class="button small" routerLink="/owner/prep"
+        ><app-icon name="package" [size]="16" /> Prep list</a
+      >
+    </app-page-header>
 
-    <div class="tabs" role="tablist">
+    <div class="chips tabs" role="tablist">
       @for (t of tabs; track t.tab) {
-        <button type="button" role="tab" [class.on]="tab() === t.tab" (click)="show(t.tab)">
+        <button
+          type="button"
+          role="tab"
+          class="chip"
+          [class.on]="tab() === t.tab"
+          (click)="show(t.tab)"
+        >
           {{ t.label }}
           @if (data()?.counts?.[t.tab]; as count) {
             <span class="count" [class.alert]="t.tab === 'New'">{{ count }}</span>
@@ -47,70 +55,72 @@ const TABS: { tab: OwnerOrderTab; label: string }[] = [
 
     @if (data(); as d) {
       @if (d.orders.length === 0) {
-        <p class="muted">
-          {{
-            tab() === 'New' ? 'No new orders. They appear here as they come in.' : 'Nothing here.'
-          }}
-        </p>
+        <div class="empty">
+          <span class="art"><app-icon name="orders" [size]="30" /></span>
+          <p>
+            {{
+              tab() === 'New'
+                ? 'No new orders right now. They appear here with a chime as they come in.'
+                : 'Nothing here.'
+            }}
+          </p>
+        </div>
       }
-      <div class="stack">
+      <div class="list">
         @for (o of d.orders; track o.id) {
           <a class="card order" [class.new]="o.status === 'Placed'" [routerLink]="o.id">
-            <div class="row top">
+            <div class="spread">
               <strong>#{{ o.orderNo }} · {{ o.customerName }}</strong>
-              <span>{{ o.total | rupees }}</span>
+              <strong>{{ o.total | rupees }}</strong>
             </div>
-            <span>Tower {{ o.tower }}, Flat {{ o.flat }}</span>
-            <span class="muted small">{{ o.itemsText }}</span>
-            <span class="small">
-              {{ o.placedAt | date: 'h:mm a' : '+0530' }} ·
-              {{ o.paymentStatus | paymentLabel: o.paymentMethod : 'owner' }}
+            <span class="muted small"
+              >Tower {{ o.tower }}, Flat {{ o.flat }} ·
+              {{ o.placedAt | date: 'h:mm a' : '+0530' }}</span
+            >
+            <p class="items">{{ o.itemsText }}</p>
+            <div class="row tags">
+              <span class="pill">{{
+                o.paymentStatus | paymentLabel: o.paymentMethod : 'owner'
+              }}</span>
               @if (o.preferredTime) {
-                · <strong>for {{ o.preferredTime | date: 'EEE h:mm a' : '+0530' }}</strong>
+                <span class="pill primary"
+                  ><app-icon name="clock" [size]="12" /> For
+                  {{ o.preferredTime | date: 'EEE h:mm a' : '+0530' }}</span
+                >
               }
               @if (o.status === 'Placed') {
-                · <span class="expires">accept within {{ minutesLeft(o.expiresAt) }} min</span>
+                <span class="pill danger">Accept within {{ minutesLeft(o.expiresAt) }} min</span>
               } @else if (tab() === 'Done') {
-                · {{ o.status | orderStatus: 'owner' }}
+                <span class="pill" [class.green]="o.status === 'Delivered'">{{
+                  o.status | orderStatus: 'owner'
+                }}</span>
               }
-            </span>
+            </div>
           </a>
         }
       </div>
     }
   `,
   styles: `
-    .head {
-      justify-content: space-between;
-    }
     .tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
       margin-bottom: 16px;
     }
-    .tabs button {
-      flex-shrink: 0;
-      min-height: 40px;
-      border-radius: 999px;
-      font-weight: 500;
-    }
-    .tabs button.on {
-      border-color: var(--th-primary);
-      background: var(--th-primary);
-      color: var(--th-primary-contrast);
-    }
     .count {
-      margin-left: 4px;
-      padding: 0 7px;
+      min-width: 20px;
+      padding: 0 6px;
       border-radius: 999px;
-      background: var(--th-border);
-      color: var(--th-text);
-      font-size: 0.8125rem;
+      background: rgb(0 0 0 / 0.08);
+      font-size: 0.75rem;
+      text-align: center;
     }
     .count.alert {
       background: var(--th-danger);
       color: #fff;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     .order {
       display: flex;
@@ -120,18 +130,12 @@ const TABS: { tab: OwnerOrderTab; label: string }[] = [
       text-decoration: none;
     }
     .order.new {
-      border-color: var(--th-primary);
-      background: #fff7ed;
+      border-color: var(--th-green);
+      box-shadow: 0 0 0 3px var(--th-green-soft);
     }
-    .top {
-      justify-content: space-between;
-    }
-    .small {
-      font-size: 0.875rem;
-    }
-    .expires {
-      color: var(--th-danger);
-      font-weight: 600;
+    .items {
+      margin: 8px 0;
+      font-size: 0.9375rem;
     }
   `,
 })

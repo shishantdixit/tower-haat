@@ -1,18 +1,17 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api/errors';
 import { ImportFlatsResult, Tower } from '../core/api/models';
 import { SocietyAdminApi } from '../core/api/society.api';
+import { PageHeader } from '../shared/page-header';
 
 /** A-06: the tower and flat list of one society, with bulk upload. */
 @Component({
   selector: 'app-admin-society-detail',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PageHeader, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin/societies">← Societies</a></p>
-    <h1>Towers and flats</h1>
+    <app-page-header title="Towers and flats" back="/admin/societies" backLabel="Societies" />
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }

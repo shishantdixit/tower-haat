@@ -4,6 +4,10 @@ public sealed record DirectoryResponse(IReadOnlyList<CategoryChip> Categories, I
 
 public sealed record CategoryChip(Guid Id, string Name, int Count);
 
+/// <summary>
+/// A business on the home screen. <see cref="IsPureVeg"/> is true when every visible item is marked veg;
+/// <see cref="Dishes"/> names the visible items, so the home screen can show and search them.
+/// </summary>
 public sealed record BusinessCard(
     Guid Id,
     string Name,
@@ -15,7 +19,12 @@ public sealed record BusinessCard(
     bool IsOpenNow,
     string OpensAt,
     string ClosesAt,
-    string? CoverPhotoUrl);
+    string? CoverPhotoUrl,
+    bool IsAcceptingOrders,
+    decimal MinOrderValue,
+    decimal DeliveryCharge,
+    bool IsPureVeg,
+    IReadOnlyList<string> Dishes);
 
 public sealed record BusinessPage(
     Guid Id,

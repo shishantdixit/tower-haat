@@ -25,6 +25,11 @@ export const routes: Routes = [
     data: { mode: 'edit' },
   },
   {
+    path: 'account',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./account/account'),
+  },
+  {
     path: 'customer',
     canActivate: [signedInGuard, profileGuard],
     loadChildren: () => import('./customer/customer.routes'),

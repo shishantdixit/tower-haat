@@ -12,6 +12,7 @@ import { errorMessage } from '../core/api/errors';
 import { Order, UpiPayment } from '../core/api/models';
 import { OrderApi } from '../core/api/order.api';
 import { RupeesPipe } from '../shared/formatting';
+import { Icon } from '../shared/icon';
 
 /**
  * C-08: pay the business directly by UPI. The app button opens any UPI app with everything filled
@@ -20,33 +21,33 @@ import { RupeesPipe } from '../shared/formatting';
  */
 @Component({
   selector: 'app-upi-pay',
-  imports: [ReactiveFormsModule, RupeesPipe],
+  imports: [ReactiveFormsModule, RupeesPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let u = upi();
     <div class="stack">
-      <p class="amount">
-        Pay <strong>{{ u.amount | rupees }}</strong> to {{ u.payeeName }}
-      </p>
-      <a class="button primary block" [href]="u.link">Pay with UPI app</a>
+      <a class="button primary large block" [href]="u.link">
+        Pay {{ u.amount | rupees }} with a UPI app
+      </a>
 
       <div class="qr">
         @if (qr()) {
-          <img [src]="qr()" width="200" height="200" alt="UPI QR code" />
+          <img [src]="qr()" width="176" height="176" alt="UPI QR code" />
         }
-        <small class="muted">Or scan with any UPI app</small>
+        <small class="muted">Or scan with any UPI app to pay {{ u.payeeName }}</small>
       </div>
 
-      <div class="row id">
-        <span
-          >UPI ID: <strong>{{ u.upiId }}</strong></span
-        >
-        <button type="button" class="link" (click)="copy(u.upiId)">
+      <div class="upi-id">
+        <span class="muted small">UPI ID</span>
+        <strong>{{ u.upiId }}</strong>
+        <button type="button" class="small" (click)="copy(u.upiId)">
+          <app-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
           {{ copied() ? 'Copied' : 'Copy' }}
         </button>
       </div>
 
-      <form class="stack paid" [formGroup]="form" (ngSubmit)="markPaid()">
+      <form class="stack-sm paid" [formGroup]="form" (ngSubmit)="markPaid()">
+        <strong>Paid already? Let the kitchen know</strong>
         <label class="field">
           <span>UTR / reference number (optional)</span>
           <input
@@ -54,50 +55,48 @@ import { RupeesPipe } from '../shared/formatting';
             inputmode="numeric"
             maxlength="35"
             autocomplete="off"
+            placeholder="12-digit number from your UPI app"
             formControlName="utr"
           />
-          <small class="muted"
-            >The 12-digit number in your UPI app's payment details. It helps the business find your
-            payment.</small
-          >
         </label>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <button type="submit" class="block" [disabled]="busy()">I've paid</button>
+        <button type="submit" class="green block" [disabled]="busy()">
+          <app-icon name="check" [size]="18" /> I've paid
+        </button>
       </form>
     </div>
   `,
   styles: `
-    .amount {
-      margin: 0;
-      font-size: 1.0625rem;
-    }
-    .block {
-      text-align: center;
-      text-decoration: none;
-    }
     .qr {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 8px;
+      padding: 14px;
+      border: 1px dashed var(--th-border);
+      border-radius: 14px;
+      text-align: center;
     }
     .qr img {
-      border: 1px solid var(--th-border);
       border-radius: 8px;
       background: #fff;
     }
-    .id {
-      justify-content: space-between;
+    .upi-id {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 0 12px;
       word-break: break-all;
     }
-    .paid {
-      padding-top: 12px;
-      border-top: 1px solid var(--th-border);
+    .upi-id button {
+      grid-row: 1 / span 2;
+      grid-column: 2;
     }
-    small {
-      font-size: 0.8125rem;
+    .paid {
+      padding-top: 16px;
+      border-top: 1px solid var(--th-border);
     }
   `,
 })

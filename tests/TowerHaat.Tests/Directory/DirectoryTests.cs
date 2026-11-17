@@ -38,6 +38,47 @@ public sealed class DirectoryTests : IDisposable
     }
 
     [Fact]
+    public async Task Card_shows_charges_pure_veg_and_the_visible_dishes()
+    {
+        var (vegOwner, _) = await _h.BusinessAsync("Veg Kitchen");
+        var (mixedOwner, _) = await _h.BusinessAsync("Mixed Kitchen");
+        await _h.BusinessAsync("Empty Kitchen");
+        var directory = _h.As(Society.AceDivinoId);
+        await directory.Owner.UpdateSettingsAsync(vegOwner, new BusinessSettingsRequest("00:00", "00:00", null, 150, 20), _h.Ct);
+        await directory.Catalog.CreateAsync(vegOwner, new SaveItemRequest("Rajma", null, 120, true, null, true, false, 2), _h.Ct);
+        await directory.Catalog.CreateAsync(vegOwner, new SaveItemRequest("Thali", null, 150, true, null, true, false, 1), _h.Ct);
+        await directory.Catalog.CreateAsync(vegOwner, new SaveItemRequest("Hidden chicken", null, 200, false, null, true, true, 3), _h.Ct);
+        await directory.Catalog.CreateAsync(mixedOwner, new SaveItemRequest("Dal", null, 90, true, null, true, false, 1), _h.Ct);
+        await directory.Catalog.CreateAsync(mixedOwner, new SaveItemRequest("Chicken curry", null, 180, false, null, true, false, 2), _h.Ct);
+
+        var cards = (await directory.Directory.ListAsync(_h.Ct)).Businesses.ToDictionary(c => c.Name);
+
+        var veg = cards["Veg Kitchen"];
+        Assert.Equal((150m, 20m, true), (veg.MinOrderValue, veg.DeliveryCharge, veg.IsPureVeg));
+        Assert.Equal(["Thali", "Rajma"], veg.Dishes);
+        Assert.False(cards["Mixed Kitchen"].IsPureVeg);
+        Assert.Equal(["Dal", "Chicken curry"], cards["Mixed Kitchen"].Dishes);
+        Assert.False(cards["Empty Kitchen"].IsPureVeg);
+        Assert.Empty(cards["Empty Kitchen"].Dishes);
+    }
+
+    [Fact]
+    public async Task Kitchens_taking_orders_come_before_those_past_their_last_order_time()
+    {
+        var (lateOwner, _) = await _h.BusinessAsync("A Kitchen Past Last Order");
+        await _h.BusinessAsync("Z Kitchen Taking Orders");
+        // 11:30 in India: open till 23:00 but last orders were at 11:00.
+        await _h.As(Society.AceDivinoId).Owner.UpdateSettingsAsync(
+            lateOwner, new BusinessSettingsRequest("08:00", "23:00", "11:00", 0, 0), _h.Ct);
+
+        var cards = (await _h.As(Society.AceDivinoId).Directory.ListAsync(_h.Ct)).Businesses;
+
+        Assert.Equal(
+            [("Z Kitchen Taking Orders", true, true), ("A Kitchen Past Last Order", true, false)],
+            cards.Select(c => (c.Name, c.IsOpenNow, c.IsAcceptingOrders)));
+    }
+
+    [Fact]
     public async Task Open_state_follows_the_hours_in_indian_time()
     {
         var (owner, id) = await _h.BusinessAsync();

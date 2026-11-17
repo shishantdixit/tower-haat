@@ -11,6 +11,9 @@ namespace TowerHaat.Application.Directory;
 /// <summary>What residents browse: the society's businesses (C-02) and a business page with its menu (C-03, C-04).</summary>
 public sealed class DirectoryService(IAppDbContext db, ICurrentSociety society, TimeProvider time)
 {
+    /// <summary>Enough dish names to search a home kitchen's menu without sending a large one whole.</summary>
+    public const int MaxDishes = 40;
+
     public async Task<DirectoryResponse> ListAsync(CancellationToken cancellationToken)
     {
         RequireSociety();
@@ -22,25 +25,41 @@ public sealed class DirectoryService(IAppDbContext db, ICurrentSociety society, 
             .ToListAsync(cancellationToken);
         var types = await db.BusinessTypes.ToDictionaryAsync(t => t.Id, cancellationToken);
         var categories = await db.Categories.ToDictionaryAsync(c => c.Id, cancellationToken);
+        var businessIds = businesses.Select(b => b.Id).ToList();
+        var menus = (await db.CatalogItems
+                .Where(i => businessIds.Contains(i.BusinessId) && !i.IsHidden)
+                .Select(i => new { i.BusinessId, i.Name, i.IsVeg, i.SortOrder })
+                .ToListAsync(cancellationToken))
+            .GroupBy(i => i.BusinessId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.SortOrder).ThenBy(i => i.Name).ToList());
 
         var cards = businesses
             .Select(b =>
             {
                 var settings = OwnerBusinessService.Settings(b);
+                var type = types[b.BusinessTypeId];
+                var menu = type.OrderingEnabled ? menus.GetValueOrDefault(b.Id) ?? [] : [];
+                var isOpen = b.IsOpenAt(now);
                 return new BusinessCard(
                     b.Id,
                     b.Name,
                     b.Description,
-                    types[b.BusinessTypeId].Name,
+                    type.Name,
                     b.CategoryId,
                     categories[b.CategoryId].Name,
-                    types[b.BusinessTypeId].OrderingEnabled,
-                    b.IsOpenAt(now),
+                    type.OrderingEnabled,
+                    isOpen,
                     settings.OpensAt,
                     settings.ClosesAt,
-                    ImageUpload.Url(b.Photos.OrderBy(p => p.SortOrder).FirstOrDefault()?.FileKey));
+                    ImageUpload.Url(b.Photos.OrderBy(p => p.SortOrder).FirstOrDefault()?.FileKey),
+                    type.OrderingEnabled && isOpen && b.Hours.AcceptsOrdersAt(now),
+                    b.MinOrderValue,
+                    b.DeliveryCharge,
+                    menu.Count > 0 && menu.All(i => i.IsVeg == true),
+                    menu.Select(i => i.Name).Take(MaxDishes).ToList());
             })
-            .OrderByDescending(c => c.IsOpenNow)
+            .OrderByDescending(c => c.IsAcceptingOrders)
+            .ThenByDescending(c => c.IsOpenNow)
             .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 

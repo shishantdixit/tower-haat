@@ -1,21 +1,20 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RealtimeService } from '../core/realtime/realtime.service';
-import { RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api/errors';
 import { PrepSummary as Summary } from '../core/api/models';
 import { OwnerOrderApi } from '../core/api/order.api';
 import { pollWhileVisible } from '../shared/poll';
 import { VegMark } from '../shared/veg-mark';
+import { PageHeader } from '../shared/page-header';
 
 /** B-07: item-wise totals across today's open orders. */
 @Component({
   selector: 'app-prep-summary',
-  imports: [RouterLink, VegMark],
+  imports: [PageHeader, VegMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner/orders">← Orders</a></p>
-    <h1>Prep summary</h1>
+    <app-page-header title="Prep list" back="/owner/orders" backLabel="Orders" />
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }

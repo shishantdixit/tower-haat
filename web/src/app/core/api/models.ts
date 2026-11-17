@@ -186,6 +186,11 @@ export interface BusinessCard {
   opensAt: string;
   closesAt: string;
   coverPhotoUrl: string | null;
+  isAcceptingOrders: boolean;
+  minOrderValue: number;
+  deliveryCharge: number;
+  isPureVeg: boolean;
+  dishes: string[];
 }
 
 export interface Directory {

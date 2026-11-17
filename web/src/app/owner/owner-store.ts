@@ -18,6 +18,12 @@ export class OwnerStore {
     return this.business();
   }
 
+  /** Forgets the business, e.g. when another person signs in on this device. */
+  reset(): void {
+    this.business.set(null);
+    this.loaded = false;
+  }
+
   set(business: OwnerBusiness): void {
     this.business.set(business);
     this.loaded = true;

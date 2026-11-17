@@ -1,46 +1,49 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { InstallService } from '../core/push/install.service';
 import { isIos, isStandalone } from '../core/push/platform';
+import { Icon } from './icon';
 
 const DISMISSED_KEY = 'th.install-dismissed';
 
 /** Suggests installing TowerHaat on the home screen: one tap on Android, steps on iPhone. */
 @Component({
   selector: 'app-install-card',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
-      <div class="card install">
-        <div>
+      <div class="callout green">
+        <app-icon name="phone" />
+        <div class="grow">
           <strong>Add TowerHaat to your home screen</strong>
           @if (ios) {
-            <p class="muted">
+            <p>
               In Safari, tap Share <span aria-hidden="true">⎙</span> then
               <strong>Add to Home Screen</strong>.
             </p>
           } @else {
-            <p class="muted">Opens like an app, and order alerts reach you.</p>
+            <p>Opens like an app, and order updates reach you.</p>
           }
-        </div>
-        <div class="row">
-          @if (!ios) {
-            <button type="button" class="primary" (click)="install.install()">Install</button>
-          }
-          <button type="button" class="link" (click)="dismiss()">Not now</button>
+          <div class="row actions">
+            @if (!ios) {
+              <button type="button" class="green small" (click)="install.install()">Install</button>
+            }
+            <button type="button" class="link small" (click)="dismiss()">Not now</button>
+          </div>
         </div>
       </div>
     }
   `,
   styles: `
-    .install {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 16px 0;
+    .grow {
+      flex: 1;
     }
-    .install p {
-      margin: 4px 0 0;
-      font-size: 0.875rem;
+    .actions {
+      margin-top: 10px;
+      gap: 16px;
+    }
+    .link {
+      color: var(--th-muted);
     }
   `,
 })

@@ -4,15 +4,15 @@ import { RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api/errors';
 import { AdminSociety } from '../core/api/models';
 import { SocietyAdminApi } from '../core/api/society.api';
+import { PageHeader } from '../shared/page-header';
 
 /** A-01: create societies and switch them on or off. */
 @Component({
   selector: 'app-admin-societies',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PageHeader, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin">← Admin</a></p>
-    <h1>Societies</h1>
+    <app-page-header title="Societies" back="/admin" backLabel="Admin" />
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }

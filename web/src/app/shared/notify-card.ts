@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { errorMessage } from '../core/api/errors';
 import { PushService } from '../core/push/push.service';
+import { Icon } from './icon';
 
 /**
  * Asks for push permission where it matters (new orders for owners, order updates for customers),
@@ -8,50 +9,67 @@ import { PushService } from '../core/push/push.service';
  */
 @Component({
   selector: 'app-notify-card',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (push.needsInstall) {
-      <div class="card notify">
-        <strong>Get {{ what() }} on your iPhone</strong>
-        <ol>
-          <li>Tap the Share button <span aria-hidden="true">⎙</span> in Safari</li>
-          <li>Choose <strong>Add to Home Screen</strong></li>
-          <li>Open TowerHaat from your home screen and turn on notifications</li>
-        </ol>
+      <div class="callout">
+        <app-icon name="bell" />
+        <div>
+          <strong>Get {{ what() }} on your iPhone</strong>
+          <ol>
+            <li>Tap Share <span aria-hidden="true">⎙</span> in Safari</li>
+            <li>Choose <strong>Add to Home Screen</strong></li>
+            <li>Open TowerHaat from the home screen and turn on notifications</li>
+          </ol>
+        </div>
       </div>
     } @else if (show()) {
-      <div class="card notify">
-        <strong>Turn on notifications</strong>
-        <p class="muted">Get {{ what() }} even when TowerHaat is closed.</p>
-        @if (error()) {
-          <p class="error">{{ error() }}</p>
-        }
-        <button type="button" class="primary" [disabled]="busy()" (click)="enable()">
+      <div class="callout">
+        <app-icon name="bell" />
+        <div class="grow">
+          <strong>Turn on notifications</strong>
+          <p>Get {{ what() }} even when TowerHaat is closed.</p>
+          @if (error()) {
+            <p class="error">{{ error() }}</p>
+          }
+        </div>
+        <button type="button" class="primary small" [disabled]="busy()" (click)="enable()">
           Turn on
         </button>
       </div>
     } @else if (push.supported && push.permission() === 'denied') {
-      <p class="muted small">
-        Notifications are blocked for TowerHaat. Allow them in your browser's site settings to get
-        {{ what() }}.
+      <p class="blocked">
+        <app-icon name="bell" [size]="16" />
+        <span
+          >Notifications are blocked. Allow them in your browser's site settings to get
+          {{ what() }}.</span
+        >
       </p>
     }
   `,
   styles: `
-    .notify {
-      margin: 16px 0;
-      border-color: var(--th-primary);
-      background: #fff7ed;
+    .callout {
+      align-items: center;
     }
-    .notify p {
-      margin: 4px 0 12px;
+    .grow {
+      flex: 1;
     }
     ol {
-      margin: 8px 0 0;
-      padding-left: 20px;
-    }
-    .small {
+      margin: 6px 0 0;
+      padding-left: 18px;
       font-size: 0.875rem;
+    }
+    .blocked {
+      display: flex;
+      gap: 8px;
+      margin: 0;
+      color: var(--th-muted);
+      font-size: 0.8125rem;
+    }
+    .blocked app-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
     }
   `,
 })

@@ -8,23 +8,27 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { OwnerApi } from '../core/api/business.api';
 import { errorMessage } from '../core/api/errors';
 import { OwnerItem, SaveItemRequest } from '../core/api/models';
 import { resizeImage } from '../core/media/resize-image';
 import { OwnerStore } from './owner-store';
+import { PageHeader } from '../shared/page-header';
 
 type VegChoice = 'veg' | 'nonveg' | 'na';
 
 /** B-03: add or edit one item. */
 @Component({
   selector: 'app-item-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PageHeader, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner/menu">← Menu</a></p>
-    <h1>{{ isNew() ? 'Add item' : 'Edit item' }}</h1>
+    <app-page-header
+      [title]="isNew() ? 'Add dish' : 'Edit dish'"
+      back="/owner/menu"
+      backLabel="Menu"
+    />
 
     <form class="stack card" [formGroup]="form" (ngSubmit)="save()">
       <label class="field">

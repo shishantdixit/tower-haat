@@ -52,17 +52,16 @@ describe('App', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.querySelector('.brand')?.textContent).toContain('TowerHaat');
     expect(el.querySelector('nav.tabs')).toBeNull();
   });
 
-  it('shows the flat and the admin tab to a platform admin resident', async () => {
+  async function signIn(isPlatformAdmin: boolean) {
     const verified = TestBed.inject(AuthService).verifyOtp('9876543210', '123456');
     TestBed.inject(HttpTestingController)
       .expectOne('/api/auth/verify')
       .flush(
         authResponse({
-          isPlatformAdmin: true,
+          isPlatformAdmin,
           profile: {
             societyId: 's',
             societyName: 'Ace Divino',
@@ -74,13 +73,35 @@ describe('App', () => {
         }),
       );
     await verified;
+  }
+
+  const tabs = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('nav.tabs a')).map((a) => a.textContent?.trim());
+
+  it('shows the admin tab to a platform admin resident', async () => {
+    await signIn(true);
 
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(HttpTestingController).expectOne('/api/my/business').flush(null);
+    await fixture.whenStable();
+    fixture.detectChanges();
 
-    expect(el.querySelector('.me')?.textContent).toContain('A-101');
-    const tabs = Array.from(el.querySelectorAll('nav.tabs a')).map((a) => a.textContent?.trim());
-    expect(tabs).toEqual(['Shop', 'Orders', 'My business', 'Admin']);
+    expect(tabs(fixture.nativeElement)).toEqual(['Home', 'Orders', 'Admin', 'Account']);
+  });
+
+  it('shows the kitchen tab only to residents who run a kitchen', async () => {
+    await signIn(false);
+
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/my/business')
+      .flush({ id: 'b1', name: "Asha's Kitchen" });
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(tabs(fixture.nativeElement)).toEqual(['Home', 'Orders', 'My kitchen', 'Account']);
   });
 });

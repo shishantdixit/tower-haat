@@ -1,18 +1,17 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { BusinessAdminApi } from '../core/api/business.api';
 import { errorMessage } from '../core/api/errors';
 import { AdminBusiness, BusinessStatus } from '../core/api/models';
+import { PageHeader } from '../shared/page-header';
 
 /** A-02: approve, reject or deactivate businesses, with a note the owner sees. */
 @Component({
   selector: 'app-approvals',
-  imports: [RouterLink, DatePipe],
+  imports: [PageHeader, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/admin">← Admin</a></p>
-    <h1>Businesses</h1>
+    <app-page-header title="Businesses" back="/admin" backLabel="Admin" />
 
     <div class="tabs" role="tablist">
       @for (s of statuses; track s) {

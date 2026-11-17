@@ -17,33 +17,40 @@ import { AuthService } from '../core/auth/auth.service';
 import { CartService, MAX_QUANTITY } from '../core/cart/cart.service';
 import { RupeesPipe, Time12Pipe } from '../shared/formatting';
 import { VegMark } from '../shared/veg-mark';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 
 type When = 'now' | 'today' | 'tomorrow';
 
 /** C-06: note, delivery time, payment method, delivery address prefilled. */
 @Component({
   selector: 'app-checkout',
-  imports: [ReactiveFormsModule, RouterLink, RupeesPipe, Time12Pipe, VegMark],
+  imports: [ReactiveFormsModule, RouterLink, RupeesPipe, Time12Pipe, VegMark, Icon, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (cart.cart(); as c) {
-      <p>
-        <a [routerLink]="['/customer/b', c.businessId]">← {{ c.businessName }}</a>
-      </p>
-      <h1>Your order</h1>
+      <app-page-header
+        title="Checkout"
+        [subtitle]="c.businessName"
+        [back]="['/customer/b', c.businessId]"
+      />
 
-      <div class="card stack">
+      <section class="card">
+        <h2 class="card-title"><app-icon name="bag" /> Your items</h2>
         @for (line of c.lines; track line.itemId) {
           <div class="line">
             <app-veg-mark [isVeg]="line.isVeg" />
-            <span class="name">{{ line.name }}</span>
+            <span class="name">
+              {{ line.name }}
+              <small class="muted">{{ line.price | rupees }}</small>
+            </span>
             <div class="stepper">
               <button
                 type="button"
                 aria-label="Fewer"
                 (click)="cart.setQuantity(line.itemId, line.quantity - 1)"
               >
-                −
+                <app-icon name="minus" [size]="16" [stroke]="2.5" />
               </button>
               <span>{{ line.quantity }}</span>
               <button
@@ -52,179 +59,172 @@ type When = 'now' | 'today' | 'tomorrow';
                 [disabled]="line.quantity >= max"
                 (click)="cart.setQuantity(line.itemId, line.quantity + 1)"
               >
-                +
+                <app-icon name="plus" [size]="16" [stroke]="2.5" />
               </button>
             </div>
             <span class="amount">{{ line.price * line.quantity | rupees }}</span>
           </div>
         }
-        <div class="totals">
-          <span>Items</span><span>{{ cart.subtotal() | rupees }}</span> <span>Delivery</span
-          ><span>{{
-            (business()?.deliveryCharge ?? 0) > 0 ? (business()!.deliveryCharge | rupees) : 'Free'
-          }}</span>
-          <strong>Total</strong><strong>{{ total() | rupees }}</strong>
-        </div>
+        <a class="more" [routerLink]="['/customer/b', c.businessId]">
+          <app-icon name="plus" [size]="16" /> Add more items
+        </a>
         @if (shortBy() > 0) {
-          <p class="error">
-            Add {{ shortBy() | rupees }} more to reach the minimum order of
-            {{ business()!.minOrderValue | rupees }}.
-          </p>
+          <div class="callout amber short">
+            <app-icon name="info" />
+            <span
+              >Add <strong>{{ shortBy() | rupees }}</strong> more. {{ c.businessName }} takes orders
+              from {{ business()!.minOrderValue | rupees }}.</span
+            >
+          </div>
         }
-      </div>
+      </section>
 
-      <form class="stack card" [formGroup]="form" (ngSubmit)="place()">
-        <p class="address">
-          Deliver to <strong>Tower {{ profile()?.tower }}, Flat {{ profile()?.flat }}</strong>
-        </p>
+      <form class="stack" [formGroup]="form" (ngSubmit)="place()">
+        <section class="card">
+          <h2 class="card-title"><app-icon name="note" /> Cooking instructions</h2>
+          <textarea
+            maxlength="300"
+            rows="2"
+            placeholder="Less spicy, no onion, ring the bell twice…"
+            aria-label="Note for the kitchen"
+            formControlName="note"
+          ></textarea>
+        </section>
 
-        <fieldset class="stack">
-          <legend>When</legend>
-          <div class="choices">
-            <label class="choice" [class.on]="when() === 'now'"
-              ><input type="radio" value="now" formControlName="when" /> As soon as possible</label
+        <section class="card">
+          <h2 class="card-title"><app-icon name="pin" /> Delivery</h2>
+          <p class="address">
+            <strong>Tower {{ profile()?.tower }}, Flat {{ profile()?.flat }}</strong>
+            <span class="muted small">{{ profile()?.societyName }}</span>
+          </p>
+          <div class="segmented" role="radiogroup" aria-label="When">
+            <label [class.on]="when() === 'now'"
+              ><input type="radio" value="now" formControlName="when" />ASAP</label
             >
-            <label class="choice" [class.on]="when() === 'today'"
-              ><input type="radio" value="today" formControlName="when" /> Later today</label
+            <label [class.on]="when() === 'today'"
+              ><input type="radio" value="today" formControlName="when" />Later today</label
             >
-            <label class="choice" [class.on]="when() === 'tomorrow'"
-              ><input type="radio" value="tomorrow" formControlName="when" /> Tomorrow</label
+            <label [class.on]="when() === 'tomorrow'"
+              ><input type="radio" value="tomorrow" formControlName="when" />Tomorrow</label
             >
           </div>
           @if (when() !== 'now') {
-            <label class="field">
+            <label class="field time">
               <span
-                >Time ({{ business()?.opensAt | time12 }} –
-                {{ business()?.closesAt | time12 }})</span
+                >Time · kitchen hours {{ business()?.opensAt | time12 }} –
+                {{ business()?.closesAt | time12 }}</span
               >
               <input type="time" formControlName="time" />
             </label>
           }
-        </fieldset>
+        </section>
 
-        <fieldset class="stack">
-          <legend>Payment</legend>
-          <div class="choices">
-            <label class="choice" [class.on]="payment() === 'Cod'"
-              ><input type="radio" value="Cod" formControlName="payment" /> Cash on delivery</label
-            >
+        <section class="card">
+          <h2 class="card-title"><app-icon name="cash" /> Payment</h2>
+          <div class="options" role="radiogroup" aria-label="Payment">
             @if (business()?.acceptsUpi) {
-              <label class="choice" [class.on]="payment() === 'Upi'"
-                ><input type="radio" value="Upi" formControlName="payment" /> UPI</label
-              >
+              <label class="option" [class.on]="payment() === 'Upi'">
+                <input type="radio" value="Upi" formControlName="payment" />
+                <app-icon name="qr" [size]="24" />
+                <span class="text"
+                  >UPI<small
+                    >Pay the kitchen directly with any UPI app once they accept</small
+                  ></span
+                >
+                <span class="radio"></span>
+              </label>
             }
+            <label class="option" [class.on]="payment() === 'Cod'">
+              <input type="radio" value="Cod" formControlName="payment" />
+              <app-icon name="cash" [size]="24" />
+              <span class="text">Cash on delivery<small>Pay when your food arrives</small></span>
+              <span class="radio"></span>
+            </label>
           </div>
-          @if (payment() === 'Upi') {
-            <small class="muted"
-              >You pay the business directly by UPI after they accept your order.</small
-            >
-          }
-        </fieldset>
+        </section>
 
-        <label class="field">
-          <span>Note for the business (optional)</span>
-          <textarea
-            maxlength="300"
-            rows="2"
-            placeholder="Less spicy, ring the bell twice…"
-            formControlName="note"
-          ></textarea>
-        </label>
+        <section class="card">
+          <h2 class="card-title"><app-icon name="orders" /> Bill details</h2>
+          <div class="bill">
+            <span>Item total</span><span>{{ cart.subtotal() | rupees }}</span>
+            <span>Delivery fee</span
+            ><span>{{
+              (business()?.deliveryCharge ?? 0) > 0 ? (business()!.deliveryCharge | rupees) : 'Free'
+            }}</span>
+            <span class="total">To pay</span><span class="total">{{ total() | rupees }}</span>
+          </div>
+        </section>
 
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <button class="primary block" type="submit" [disabled]="busy() || shortBy() > 0">
-          Place order · {{ total() | rupees }}
-        </button>
+
+        <div class="action-bar">
+          <button class="primary large block" type="submit" [disabled]="busy() || shortBy() > 0">
+            <span>Place order</span><span class="sep"></span><span>{{ total() | rupees }}</span>
+          </button>
+        </div>
       </form>
     } @else {
-      <h1>Your cart is empty</h1>
-      <p><a routerLink="/customer">Browse businesses</a></p>
+      <app-page-header title="Checkout" back="/customer" />
+      <div class="empty">
+        <span class="art"><app-icon name="bag" [size]="32" /></span>
+        <h2>Your cart is empty</h2>
+        <p>Pick something tasty from a kitchen in your society.</p>
+        <a class="button primary" routerLink="/customer">Browse kitchens</a>
+      </div>
     }
   `,
   styles: `
+    form {
+      margin-top: 16px;
+    }
     .line {
       display: grid;
       grid-template-columns: auto 1fr auto auto;
       align-items: center;
       gap: 10px;
+      padding: 8px 0;
+    }
+    .name {
+      display: flex;
+      flex-direction: column;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    .name small {
+      font-weight: 500;
     }
     .amount {
-      min-width: 64px;
+      min-width: 56px;
+      font-weight: 700;
       text-align: right;
     }
-    .stepper {
-      display: flex;
-      align-items: center;
-      border: 1px solid var(--th-primary);
-      border-radius: 8px;
-    }
-    .stepper button {
-      min-height: 36px;
-      width: 32px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--th-primary);
-      font-size: 1.125rem;
-    }
-    .stepper span {
-      min-width: 20px;
-      text-align: center;
-      font-weight: 600;
-    }
-    .totals {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 4px;
-      padding-top: 12px;
-      border-top: 1px solid var(--th-border);
-    }
-    .totals > :nth-child(even) {
-      text-align: right;
-    }
-    form {
-      margin-top: 16px;
-    }
-    .address {
-      margin: 0;
-    }
-    fieldset {
-      margin: 0;
-      padding: 0;
-      border: 0;
-      gap: 8px;
-    }
-    legend {
-      margin-bottom: 8px;
-      font-weight: 600;
-      font-size: 0.875rem;
-    }
-    .choices {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .choice {
-      position: relative;
-      display: flex;
+    .more {
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 12px;
-      border: 1px solid var(--th-border);
-      border-radius: 999px;
-      cursor: pointer;
+      margin-top: 8px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-decoration: none;
     }
-    .choice.on {
-      border-color: var(--th-primary);
-      color: var(--th-primary);
-      font-weight: 600;
+    .short {
+      margin-top: 12px;
     }
-    .choice input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
+    .address {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 14px;
+    }
+    .time {
+      margin-top: 14px;
+    }
+    .sep {
+      flex: 1;
+    }
+    .action-bar button {
+      justify-content: space-between;
     }
   `,
 })

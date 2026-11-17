@@ -6,22 +6,21 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { OwnerApi } from '../core/api/business.api';
 import { errorMessage } from '../core/api/errors';
 import { resizeImage } from '../core/media/resize-image';
 import { OwnerStore } from './owner-store';
+import { PageHeader } from '../shared/page-header';
 
 const MAX_PHOTOS = 6;
 
 /** Business photos: the first one is the cover in the society's list. */
 @Component({
   selector: 'app-photos',
-  imports: [RouterLink],
+  imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner">← My business</a></p>
-    <h1>Photos</h1>
+    <app-page-header title="Photos" back="/owner" backLabel="My kitchen" />
     <p class="muted">Your kitchen, your food, your products. The first photo is your cover.</p>
 
     @if (error()) {

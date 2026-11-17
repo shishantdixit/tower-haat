@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { RealtimeService } from '../core/realtime/realtime.service';
-import { RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api/errors';
 import { Order, PaymentAction } from '../core/api/models';
 import { OwnerOrderApi } from '../core/api/order.api';
@@ -10,50 +9,89 @@ import { OrderStatusPipe, isOpen, minutesLeft, nextStepLabel } from '../shared/o
 import { OrderView } from '../shared/order-view';
 import { PaymentLabelPipe, isSettled } from '../shared/payment-status';
 import { pollWhileVisible } from '../shared/poll';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 
 /** B-06: accept or reject with a reason, move through the steps, cancel with a reason. B-08: payment. */
 @Component({
   selector: 'app-owner-order',
-  imports: [RouterLink, OrderStatusPipe, OrderView, PaymentLabelPipe],
+  imports: [OrderStatusPipe, OrderView, PaymentLabelPipe, Icon, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner/orders">← Orders</a></p>
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
     @if (order(); as o) {
-      <h1>#{{ o.orderNo }} · {{ o.status | orderStatus: 'owner' }}</h1>
+      <app-page-header
+        [title]="'Order #' + o.orderNo"
+        [subtitle]="(o.status | orderStatus: 'owner') + ' · ₹' + o.total"
+        back="/owner/orders"
+        backLabel="Orders"
+      />
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
 
-      <div class="card customer">
-        <strong>{{ o.customerName }}</strong>
-        <span>Tower {{ o.tower }}, Flat {{ o.flat }}</span>
-        <div class="row">
-          <a class="button" [href]="'tel:' + o.customerPhone">Call</a>
-          <a
-            class="button"
-            [href]="'https://wa.me/' + o.customerPhone.replace('+', '')"
-            target="_blank"
-            rel="noopener"
-            >WhatsApp</a
-          >
-        </div>
-      </div>
+      @if (isOpen(o.status)) {
+        <section class="card next" [class.urgent]="o.status === 'Placed'">
+          @if (o.status === 'Placed') {
+            <p class="expires">
+              <app-icon name="clock" [size]="18" /> Accept within {{ minutesLeft(o.expiresAt) }} min
+              or it is cancelled automatically
+            </p>
+            <button
+              type="button"
+              class="green large block"
+              [disabled]="busy()"
+              (click)="act('accept')"
+            >
+              <app-icon name="check" /> Accept order
+            </button>
+          } @else if (next(o)) {
+            <button
+              type="button"
+              class="primary large block"
+              [disabled]="busy()"
+              (click)="act('advance')"
+            >
+              {{ next(o) }} <app-icon name="arrow" [size]="18" />
+            </button>
+          }
+        </section>
+      }
 
-      <app-order-view [order]="o" view="owner" />
+      <section class="card customer">
+        <span class="avatar">{{ o.customerName.charAt(0) }}</span>
+        <span class="who">
+          <strong>{{ o.customerName }}</strong>
+          <small class="muted">Tower {{ o.tower }}, Flat {{ o.flat }}</small>
+        </span>
+        <a class="icon-button" [href]="'tel:' + o.customerPhone" aria-label="Call">
+          <app-icon name="phone" />
+        </a>
+        <a
+          class="icon-button wa"
+          [href]="'https://wa.me/' + o.customerPhone.replace('+', '')"
+          target="_blank"
+          rel="noopener"
+          aria-label="WhatsApp"
+        >
+          <app-icon name="chat" />
+        </a>
+      </section>
 
       @let payment = o.payment;
-      <div class="card stack payment">
-        <h2>Payment</h2>
-        <p>
-          {{ o.paymentMethod === 'Upi' ? 'UPI' : 'Cash' }} ·
-          <strong>{{ payment.status | paymentLabel: o.paymentMethod : 'owner' }}</strong>
-          @if (payment.utr) {
-            <br /><span class="muted">UTR {{ payment.utr }}</span>
-          }
-        </p>
+      <section class="card stack-sm payment">
+        <h2 class="card-title">
+          <app-icon [name]="o.paymentMethod === 'Upi' ? 'qr' : 'cash'" />
+          {{ o.paymentMethod === 'Upi' ? 'UPI' : 'Cash on delivery' }}
+          <span class="pill" [class.green]="settled(o)" [class.amber]="!settled(o)">{{
+            payment.status | paymentLabel: o.paymentMethod : 'owner'
+          }}</span>
+        </h2>
+        @if (payment.utr) {
+          <p class="muted small">UTR {{ payment.utr }}</p>
+        }
         @if (canConfirmUpi(o)) {
-          <button type="button" class="primary" [disabled]="busy()" (click)="pay('Confirm')">
-            UPI received
+          <button type="button" class="green" [disabled]="busy()" (click)="pay('Confirm')">
+            <app-icon name="check" [size]="18" /> UPI received
           </button>
         }
         @if (o.paymentMethod === 'Upi' && payment.status === 'CustomerMarkedPaid') {
@@ -77,8 +115,8 @@ import { pollWhileVisible } from '../shared/poll';
           payment.status === 'Pending' &&
           (o.status === 'OutForDelivery' || o.status === 'Delivered')
         ) {
-          <button type="button" class="primary" [disabled]="busy()" (click)="pay('Collect')">
-            Cash collected
+          <button type="button" class="green" [disabled]="busy()" (click)="pay('Collect')">
+            <app-icon name="cash" [size]="18" /> Cash collected
           </button>
         }
         @if (canRefund(o)) {
@@ -86,87 +124,113 @@ import { pollWhileVisible } from '../shared/poll';
             I refunded this payment
           </button>
         }
-      </div>
+      </section>
+
+      <app-order-view [order]="o" view="owner" />
 
       @if (isOpen(o.status)) {
-        <div class="card stack actions">
-          @if (o.status === 'Placed') {
-            <p class="expires">
-              Accept within {{ minutesLeft(o.expiresAt) }} minutes or it is cancelled automatically.
-            </p>
-            <button type="button" class="primary block" [disabled]="busy()" (click)="act('accept')">
-              Accept order
-            </button>
-          } @else if (next(o)) {
-            <button
-              type="button"
-              class="primary block"
-              [disabled]="busy()"
-              (click)="act('advance')"
-            >
-              {{ next(o) }}
-            </button>
-          }
-
-          <textarea
-            #reason
-            rows="2"
-            maxlength="300"
-            placeholder="Reason for the customer"
-          ></textarea>
-          @if (o.status === 'Placed') {
-            <button
-              type="button"
-              class="danger"
-              [disabled]="busy()"
-              (click)="act('reject', reason.value)"
-            >
-              Reject order
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="danger"
-              [disabled]="busy()"
-              (click)="act('cancel', reason.value)"
-            >
-              Cancel order
-            </button>
-          }
-        </div>
+        <details class="card problem">
+          <summary>
+            {{ o.status === 'Placed' ? "Can't take this order?" : 'Need to cancel?' }}
+          </summary>
+          <div class="stack-sm">
+            <textarea
+              #reason
+              rows="2"
+              maxlength="300"
+              placeholder="Reason for the customer"
+            ></textarea>
+            @if (o.status === 'Placed') {
+              <button
+                type="button"
+                class="danger"
+                [disabled]="busy()"
+                (click)="act('reject', reason.value)"
+              >
+                Reject order
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="danger"
+                [disabled]="busy()"
+                (click)="act('cancel', reason.value)"
+              >
+                Cancel order
+              </button>
+            }
+          </div>
+        </details>
       }
+    } @else if (error()) {
+      <app-page-header title="Order" back="/owner/orders" />
+      <p class="error" role="alert">{{ error() }}</p>
     }
   `,
   styles: `
-    h1 {
-      margin-bottom: 16px;
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    app-page-header {
+      margin-bottom: 4px;
+    }
+    .next.urgent {
+      border-color: var(--th-green);
+      box-shadow: 0 0 0 3px var(--th-green-soft);
+    }
+    .expires {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--th-danger);
+      font-size: 0.875rem;
+      font-weight: 700;
     }
     .customer {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 16px;
+      align-items: center;
+      gap: 12px;
     }
-    .customer .row {
-      margin-top: 8px;
+    .avatar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--th-primary-soft);
+      color: var(--th-primary);
+      font-weight: 800;
+      flex-shrink: 0;
     }
-    .customer .button {
+    .who {
+      display: flex;
       flex: 1;
-      text-align: center;
-      text-decoration: none;
+      flex-direction: column;
+      min-width: 0;
     }
-    .actions,
-    .payment {
-      margin-top: 16px;
+    .customer .icon-button {
+      border: 1px solid var(--th-border);
+      box-shadow: none;
     }
-    .payment h2,
-    .payment p {
-      margin: 0;
+    .wa {
+      color: #128c4a;
     }
-    .expires {
-      margin: 0;
+    .payment .card-title {
+      margin-bottom: 4px;
+    }
+    .payment .pill {
+      margin-left: auto;
+    }
+    .problem summary {
       color: var(--th-danger);
-      font-weight: 600;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .problem[open] summary {
+      margin-bottom: 12px;
     }
   `,
 })
@@ -204,6 +268,10 @@ export default class OwnerOrder implements OnInit {
 
   ngOnInit(): Promise<void> {
     return this.load();
+  }
+
+  protected settled(order: Order): boolean {
+    return isSettled(order.payment.status);
   }
 
   protected canConfirmUpi(order: Order): boolean {

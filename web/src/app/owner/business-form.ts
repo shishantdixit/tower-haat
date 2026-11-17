@@ -9,20 +9,24 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { BusinessTypeApi, OwnerApi } from '../core/api/business.api';
 import { errorMessage } from '../core/api/errors';
 import { BusinessType, SaveBusinessRequest } from '../core/api/models';
 import { OwnerStore } from './owner-store';
+import { PageHeader } from '../shared/page-header';
 
 /** B-01: register a business, or edit its details. The kind of business is chosen once. */
 @Component({
   selector: 'app-business-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PageHeader, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/owner">← My business</a></p>
-    <h1>{{ isEdit() ? 'Business details' : 'Start selling' }}</h1>
+    <app-page-header
+      [title]="isEdit() ? 'Kitchen details' : 'Start your kitchen'"
+      back="/owner"
+      backLabel="My kitchen"
+    />
 
     <form class="stack card" [formGroup]="form" (ngSubmit)="save()">
       @if (!isEdit()) {
