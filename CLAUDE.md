@@ -26,8 +26,11 @@ src/
   TowerHaat.Api/             endpoints, auth, SignalR hubs, hosts Angular build
 tests/
   TowerHaat.Tests/           xUnit: domain + application + tenancy tests
-web/                         Angular PWA
+web/                         Angular PWA (retired in N5, replaced by mobile/)
+mobile/                      KBK app for Android and iPhone (Expo, React Native)
 ```
+
+**KBK mobile app** (`mobile/`, plan in `docs/kbk-mobile-plan.md`): Expo SDK 58, TypeScript, Expo Router (routes in `src/app`, `(app)` behind sign-in with `Stack.Protected`), TanStack Query for server data, Zustand for the session and cart. UI comes from `src/ui` (theme tokens, `Text`, `Button`, `Card`, `Screen`, pills, chips, form controls; Plus Jakarta Sans per-weight families, Feather icons plus a few Material Community food icons). Every API call goes through `src/api/client.ts`, which sends `X-KBK-Client: app`: the API then returns the refresh token in the body instead of a cookie, and the app keeps it in Expo SecureStore. Read `mobile/AGENTS.md` before touching Expo APIs (they change every SDK; check the versioned docs). Before calling app work done: `npm run typecheck`, `npx expo lint`, `npm test`, and `npx expo export --platform android --platform ios`.
 
 ## Non-negotiable rules
 
