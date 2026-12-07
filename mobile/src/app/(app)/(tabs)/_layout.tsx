@@ -39,7 +39,12 @@ export default function TabsLayout() {
       <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarIcon: icon('file-text'), href: resident ? undefined : null }} />
       <Tabs.Screen
         name="kitchen"
-        options={{ title: 'My kitchen', tabBarIcon: icon('chef-hat'), href: kitchen.data ? undefined : null }}
+        options={{
+          title: 'My kitchen',
+          tabBarIcon: icon('chef-hat'),
+          // Hidden only once it is known there is no kitchen, so links to it work while it loads.
+          href: !resident || kitchen.data === null ? null : undefined,
+        }}
       />
       <Tabs.Screen name="admin" options={{ title: 'Admin', tabBarIcon: icon('shield'), href: admin ? undefined : null }} />
       <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('user') }} />

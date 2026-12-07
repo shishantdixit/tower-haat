@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { Text } from './text';
@@ -90,12 +90,12 @@ export function Callout({
       <Icon name={icon} size={20} color={tone === 'neutral' ? colors.muted : t.fg} />
       <View style={styles.flex}>
         {title ? <Text weight="bold">{title}</Text> : null}
-        {typeof children === 'string' ? (
+        {children === undefined || children === null || isValidElement(children) ? (
+          children
+        ) : (
           <Text variant="small" muted>
             {children}
           </Text>
-        ) : (
-          children
         )}
         {action ? <View style={{ marginTop: space.sm }}>{action}</View> : null}
       </View>

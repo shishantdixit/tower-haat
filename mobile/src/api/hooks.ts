@@ -8,7 +8,7 @@ export function useMyKitchen() {
   const userId = useSession((s) => s.user?.id);
   const resident = useSession((s) => !!s.user?.profile);
   return useQuery({
-    queryKey: ['my-kitchen', userId],
+    queryKey: ['my-kitchen', userId] as const,
     queryFn: () => api.get<OwnerBusiness | null>('/api/my/business'),
     enabled: resident,
   });
