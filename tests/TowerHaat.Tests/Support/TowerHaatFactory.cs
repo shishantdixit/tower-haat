@@ -31,6 +31,8 @@ public sealed class TowerHaatFactory : WebApplicationFactory<Program>
 
     public CapturingPushSender Push { get; } = new();
 
+    public CapturingAppPushSender AppPush { get; } = new();
+
     public HttpClient CreateHttpsClient() =>
         CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
@@ -60,6 +62,8 @@ public sealed class TowerHaatFactory : WebApplicationFactory<Program>
             services.AddSingleton<IFileStorage>(Files);
             services.RemoveAll<IPushSender>();
             services.AddSingleton<IPushSender>(Push);
+            services.RemoveAll<IAppPushSender>();
+            services.AddSingleton<IAppPushSender>(AppPush);
         });
     }
 

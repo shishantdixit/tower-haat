@@ -6,7 +6,10 @@ using TowerHaat.Application.Notifications;
 
 namespace TowerHaat.Api.Notifications;
 
-/// <summary>Delivers queued notifications: a live event to open apps, then web push to every device of the user.</summary>
+/// <summary>
+/// Delivers queued notifications: a live event to open apps, then a push to every phone with the
+/// KBK app (Expo) and every browser with web push.
+/// </summary>
 internal sealed partial class NotificationWorker(
     ChannelNotificationQueue queue,
     IHubContext<OrdersHub> hub,
@@ -38,19 +41,44 @@ internal sealed partial class NotificationWorker(
         }
 
         using var scope = scopes.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var gone = await SendToAppsAsync(scope, db, notification, cancellationToken);
+        gone |= await SendWebPushAsync(scope, db, notification, cancellationToken);
+        if (gone)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static async Task<bool> SendToAppsAsync(
+        IServiceScope scope, IAppDbContext db, UserNotification notification, CancellationToken cancellationToken)
+    {
+        var devices = await db.AppDevices.Where(d => d.UserId == notification.UserId).ToListAsync(cancellationToken);
+        if (devices.Count == 0)
+        {
+            return false;
+        }
+
+        var sender = scope.ServiceProvider.GetRequiredService<IAppPushSender>();
+        var url = AppUrl(notification.Url);
+        var results = await sender.SendAsync(
+            devices.Select(d => new AppPushMessage(d.Token, notification.Title, notification.Body, url, notification.Tag)).ToList(),
+            cancellationToken);
+        var gone = devices.Where((_, i) => i < results.Count && results[i] == PushResult.Gone).ToList();
+        db.AppDevices.RemoveRange(gone);
+        return gone.Count > 0;
+    }
+
+    private static async Task<bool> SendWebPushAsync(
+        IServiceScope scope, IAppDbContext db, UserNotification notification, CancellationToken cancellationToken)
+    {
         var sender = scope.ServiceProvider.GetRequiredService<IPushSender>();
         if (!sender.IsConfigured)
         {
-            return;
+            return false;
         }
 
-        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
         var subscriptions = await db.PushSubscriptions.Where(s => s.UserId == notification.UserId).ToListAsync(cancellationToken);
-        if (subscriptions.Count == 0)
-        {
-            return;
-        }
-
         var payload = Payload(notification);
         var topic = notification.Event?.OrderId.ToString("N");
         var gone = false;
@@ -63,12 +91,14 @@ internal sealed partial class NotificationWorker(
                 gone = true;
             }
         }
-
-        if (gone)
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
+        return gone;
     }
+
+    /// <summary>The app screen for a notification's link: its routes differ from the web app's.</summary>
+    internal static string AppUrl(string url) =>
+        url.StartsWith("/customer/orders/", StringComparison.Ordinal) ? "/order/" + url["/customer/orders/".Length..]
+        : url.StartsWith("/owner/orders/", StringComparison.Ordinal) ? "/owner/order/" + url["/owner/orders/".Length..]
+        : url;
 
     /// <summary>The shape Angular's service worker shows as a notification, opening the URL when tapped.</summary>
     internal static string Payload(UserNotification n) => JsonSerializer.Serialize(new

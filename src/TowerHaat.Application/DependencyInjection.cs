@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<DirectoryService>();
         services.AddScoped<OrderNotifications>();
         services.AddScoped<PushSubscriptionService>();
+        services.AddScoped<AppDeviceService>();
         services.AddScoped<OrderViews>();
         services.AddScoped<OrderService>();
         services.AddScoped<OwnerOrderService>();

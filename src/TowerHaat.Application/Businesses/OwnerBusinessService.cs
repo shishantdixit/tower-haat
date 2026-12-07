@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TowerHaat.Application.Abstractions;
 using TowerHaat.Application.Common;
 using TowerHaat.Application.Media;
+using TowerHaat.Application.Notifications;
 using TowerHaat.Domain.Businesses;
 using TowerHaat.Domain.Users;
 
@@ -12,7 +13,8 @@ namespace TowerHaat.Application.Businesses;
 /// A resident's own business: registration (B-01), profile, settings (B-02), photos, and the
 /// societies it delivers to with the residents' requests for more.
 /// </summary>
-public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety society, IFileStorage files, TimeProvider time)
+public sealed class OwnerBusinessService(
+    IAppDbContext db, ICurrentSociety society, IFileStorage files, INotificationQueue notifications, TimeProvider time)
 {
     public const int MaxNameLength = 80;
     public const int MaxDescriptionLength = 1000;
@@ -166,8 +168,24 @@ public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety socie
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return new DeliveryAreaChange(
-            await ToResponseAsync(business, cancellationToken), isNew ? asked.Select(r => r.UserId).ToList() : []);
+
+        var notify = isNew ? asked.Select(r => r.UserId).ToList() : [];
+        if (notify.Count > 0)
+        {
+            var societyName = await db.Societies.Where(s => s.Id == societyId).Select(s => s.Name).SingleAsync(cancellationToken);
+            foreach (var resident in notify)
+            {
+                notifications.Enqueue(new UserNotification(
+                    resident,
+                    $"{business.Name} now delivers to {societyName}",
+                    "You asked, and they said yes. Order from their menu now.",
+                    $"/kitchens/{business.Id}",
+                    $"delivery-{business.Id}",
+                    Event: null));
+            }
+        }
+
+        return new DeliveryAreaChange(await ToResponseAsync(business, cancellationToken), notify);
     }
 
     public async Task<OwnerBusinessResponse> RemoveDeliveryAreaAsync(Guid userId, Guid societyId, CancellationToken cancellationToken)

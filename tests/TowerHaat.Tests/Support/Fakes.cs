@@ -135,3 +135,32 @@ public sealed class CapturingPushSender : IPushSender
         return Task.FromResult(GoneEndpoints.Contains(target.Endpoint) ? PushResult.Gone : PushResult.Sent);
     }
 }
+
+public sealed class CapturingAppPushSender : IAppPushSender
+{
+    private readonly List<AppPushMessage> _sent = [];
+
+    public HashSet<string> GoneTokens { get; } = [];
+
+    public IReadOnlyList<AppPushMessage> Sent
+    {
+        get
+        {
+            lock (_sent)
+            {
+                return _sent.ToList();
+            }
+        }
+    }
+
+    public Task<IReadOnlyList<PushResult>> SendAsync(IReadOnlyList<AppPushMessage> messages, CancellationToken cancellationToken)
+    {
+        lock (_sent)
+        {
+            _sent.AddRange(messages);
+        }
+
+        IReadOnlyList<PushResult> results = messages.Select(m => GoneTokens.Contains(m.Token) ? PushResult.Gone : PushResult.Sent).ToList();
+        return Task.FromResult(results);
+    }
+}

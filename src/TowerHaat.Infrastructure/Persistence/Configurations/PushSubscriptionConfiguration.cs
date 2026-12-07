@@ -18,3 +18,15 @@ internal sealed class PushSubscriptionConfiguration : IEntityTypeConfiguration<P
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class AppDeviceConfiguration : IEntityTypeConfiguration<AppDevice>
+{
+    public void Configure(EntityTypeBuilder<AppDevice> builder)
+    {
+        builder.Property(d => d.Token).HasMaxLength(200).IsRequired();
+        builder.Property(d => d.Platform).HasMaxLength(10).IsRequired();
+        builder.HasIndex(d => d.Token).IsUnique();
+        builder.HasIndex(d => d.UserId);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

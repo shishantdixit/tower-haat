@@ -49,6 +49,8 @@ public interface IAppDbContext
 
     DbSet<PushSubscription> PushSubscriptions { get; }
 
+    DbSet<AppDevice> AppDevices { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Forgets unsaved new rows, so a failed save can be retried cleanly.</summary>

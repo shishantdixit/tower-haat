@@ -76,6 +76,9 @@ public sealed class DeliveryAreaTests : IDisposable
             owner, _h.OtherSociety.Id, new DeliveryAreaRequest(null, null), _h.Ct);
 
         Assert.Equal([asha, ravi], change.NotifyUserIds.Order());
+        var notices = _h.Notifications.Items.Where(n => n.Url == $"/kitchens/{kitchen}").ToList();
+        Assert.Equal([asha, ravi], notices.Select(n => n.UserId).Order());
+        Assert.Equal("Asha's Kitchen now delivers to Other Society", notices[0].Title);
         Assert.Empty(await _h.As(Society.AceDivinoId).Owner.DeliveryRequestsAsync(owner, _h.Ct));
         card = (await directory.ListAsync(asha, _h.Ct)).Businesses.Single();
         Assert.Equal((true, false), (card.DeliversToYou, card.HasRequestedDelivery));

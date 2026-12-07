@@ -95,7 +95,7 @@ public sealed class BusinessHarness : IDisposable
     private Services Create(SocietyContext society)
     {
         var db = Database.CreateContext(society);
-        var owner = new OwnerBusinessService(db, society, Files, Time);
+        var owner = new OwnerBusinessService(db, society, Files, Notifications, Time);
         var notifications = new OrderNotifications(db, Notifications);
         var views = new OrderViews(db, notifications, Time);
         return new Services(

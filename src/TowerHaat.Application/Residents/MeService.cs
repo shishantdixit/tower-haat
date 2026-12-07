@@ -95,6 +95,7 @@ public sealed class MeService(IAppDbContext db, ISocietyScope scope, IAccessToke
 
         db.RefreshTokens.RemoveRange(await db.RefreshTokens.Where(t => t.UserId == userId).ToListAsync(cancellationToken));
         db.PushSubscriptions.RemoveRange(await db.PushSubscriptions.Where(s => s.UserId == userId).ToListAsync(cancellationToken));
+        db.AppDevices.RemoveRange(await db.AppDevices.Where(d => d.UserId == userId).ToListAsync(cancellationToken));
         db.OtpRequests.RemoveRange(await db.OtpRequests.Where(o => o.Phone == user.Phone).ToListAsync(cancellationToken));
 
         // Not a phone number (no +91), unique, and within the column's 13 characters.

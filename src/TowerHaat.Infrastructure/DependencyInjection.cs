@@ -38,6 +38,8 @@ public static class DependencyInjection
 
         services.AddOptions<PushOptions>().Bind(configuration.GetSection(PushOptions.Section));
         services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.Configure<ExpoPushOptions>(configuration.GetSection(ExpoPushOptions.Section));
+        services.AddHttpClient<IAppPushSender, ExpoPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
 
         return services;
     }

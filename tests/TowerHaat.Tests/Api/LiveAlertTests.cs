@@ -39,6 +39,11 @@ public sealed class LiveAlertTests(TowerHaatFactory factory) : IClassFixture<Tow
         (await owner.PostAsJsonAsync("/api/push/subscriptions", new SubscribeRequest("https://push.example.com/old-phone", "key", "auth"), _ct)).EnsureSuccessStatusCode();
         factory.Push.GoneEndpoints.Add("https://push.example.com/old-phone");
 
+        // And the KBK app on two phones, one of them uninstalled since.
+        (await owner.PostAsJsonAsync("/api/push/devices", new RegisterDeviceRequest("ExponentPushToken[owner-phone-1]", "android"), _ct)).EnsureSuccessStatusCode();
+        (await owner.PostAsJsonAsync("/api/push/devices", new RegisterDeviceRequest("ExponentPushToken[owner-old-phone]", "ios"), _ct)).EnsureSuccessStatusCode();
+        factory.AppPush.GoneTokens.Add("ExponentPushToken[owner-old-phone]");
+
         // The owner's app is open and listening.
         var token = owner.DefaultRequestHeaders.Authorization!.Parameter!;
         await using var hub = new HubConnectionBuilder()
@@ -71,12 +76,17 @@ public sealed class LiveAlertTests(TowerHaatFactory factory) : IClassFixture<Tow
             "navigateLastFocusedOrOpen",
             notification.GetProperty("data").GetProperty("onActionClick").GetProperty("default").GetProperty("operation").GetString());
 
-        // The dead subscription is cleaned up after the push service said it is gone.
+        // The phone app gets the same notice, opening the app's own order screen.
+        await WaitUntil(() => factory.AppPush.Sent.Any(m => m.Token == "ExponentPushToken[owner-phone-1]"));
+        var appPush = factory.AppPush.Sent.First(m => m.Token == "ExponentPushToken[owner-phone-1]");
+        Assert.Equal(("New order #1 · ₹120", $"/owner/order/{order.Id}"), (appPush.Title, appPush.Url));
+
+        // Dead subscriptions and uninstalled apps are cleaned up after the push services said they are gone.
         await WaitUntil(() =>
         {
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            return db.PushSubscriptions.Count() == 1;
+            return db.PushSubscriptions.Count() == 1 && db.AppDevices.Count(d => d.Token.Contains("owner")) == 1;
         });
     }
 

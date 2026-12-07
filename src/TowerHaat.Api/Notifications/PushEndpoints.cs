@@ -28,6 +28,19 @@ internal static class PushEndpoints
             return TypedResults.NoContent();
         });
 
+        // Phones with the KBK app (Expo push).
+        group.MapPost("/devices", async (RegisterDeviceRequest request, ClaimsPrincipal user, AppDeviceService devices, CancellationToken ct) =>
+        {
+            await devices.RegisterAsync(user.GetUserId(), request, ct);
+            return TypedResults.NoContent();
+        });
+
+        group.MapPost("/devices/remove", async (RemoveDeviceRequest request, ClaimsPrincipal user, AppDeviceService devices, CancellationToken ct) =>
+        {
+            await devices.RemoveAsync(user.GetUserId(), request, ct);
+            return TypedResults.NoContent();
+        });
+
         return app;
     }
 

@@ -54,6 +54,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentSociet
 
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
+    public DbSet<AppDevice> AppDevices => Set<AppDevice>();
+
     // Read by the query filter on every query, so the filter follows this context's society.
     private Guid? CurrentSocietyId => currentSociety.SocietyId;
 
