@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { Text } from './text';
 import { colors } from './theme';
+import mark from '../../assets/images/splash-icon.png';
 
 /** The KBK mark (a bowl with steam) and wordmark. */
 export function Brand({ size = 40, light }: { size?: number; light?: boolean }) {
@@ -18,7 +19,7 @@ export function Brand({ size = 40, light }: { size?: number; light?: boolean }) 
         }}
       >
         <Image
-          source={require('../../assets/images/splash-icon.png')}
+          source={mark}
           style={{ width: size * 0.8, height: size * 0.8 }}
           contentFit="contain"
         />

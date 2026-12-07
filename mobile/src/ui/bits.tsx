@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { Text } from './text';
 import { colors, radius, shadow, space } from './theme';
@@ -25,7 +25,7 @@ export function Pill({
   children: ReactNode;
   tone?: Tone;
   icon?: IconName;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }) {
   const t = tones[tone];
   return (
@@ -191,7 +191,7 @@ export function KitchenArt({
   initialSize = 44,
 }: {
   name: string;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   initialSize?: number;
 }) {
   return (

@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -166,7 +167,7 @@ export function Card({
   tone,
 }: {
   children: ReactNode;
-  style?: ViewStyle | ViewStyle[];
+  style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   /** Highlight a card that needs attention. */
   tone?: 'primary' | 'green';

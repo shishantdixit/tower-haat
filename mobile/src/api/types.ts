@@ -134,6 +134,24 @@ export interface OwnerBusiness {
   settings: BusinessSettings;
   isOpenNow: boolean;
   photos: Photo[];
+  homeSocietyId: string;
+  deliveryAreas: DeliveryArea[];
+}
+
+/** A society the kitchen delivers to; null charges mean the kitchen's own. */
+export interface DeliveryArea {
+  societyId: string;
+  societyName: string;
+  isHome: boolean;
+  deliveryCharge: number | null;
+  minOrderValue: number | null;
+}
+
+export interface DeliveryRequestSummary {
+  societyId: string;
+  societyName: string;
+  count: number;
+  latestAt: string;
 }
 
 export interface SaveItemRequest {
@@ -196,6 +214,11 @@ export interface BusinessCard {
   deliveryCharge: number;
   isPureVeg: boolean;
   dishes: string[];
+  /** The customer's society is one of the kitchen's delivery areas; only then can they order. */
+  deliversToYou: boolean;
+  hasRequestedDelivery: boolean;
+  homeSocietyName: string;
+  deliverySocietyCount: number;
 }
 
 export interface Directory {
@@ -234,6 +257,10 @@ export interface BusinessPage {
   isOwnerPreview: boolean;
   photoUrls: string[];
   items: MenuItem[];
+  deliversToYou: boolean;
+  hasRequestedDelivery: boolean;
+  homeSocietyName: string;
+  deliverySocieties: string[];
 }
 
 export type OrderStatus =
@@ -308,6 +335,7 @@ export interface Order {
   note: string | null;
   customerName: string;
   customerPhone: string;
+  societyName: string;
   tower: string;
   flat: string;
   items: OrderLine[];
@@ -329,6 +357,7 @@ export interface OrderSummary {
   expiresAt: string | null;
   preferredTime: string | null;
   customerName: string;
+  societyName: string;
   tower: string;
   flat: string;
   itemsText: string;

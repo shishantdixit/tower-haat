@@ -1,10 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { Text } from './text';
 import { colors, radius } from './theme';
 
-type Kind = 'primary' | 'green' | 'dark' | 'outline' | 'plain' | 'danger' | 'ghost';
+type Kind = 'primary' | 'green' | 'dark' | 'outline' | 'plain' | 'danger' | 'ghost' | 'add';
 
 const look: Record<Kind, { bg: string; border: string; fg: string }> = {
   primary: { bg: colors.primary, border: colors.primary, fg: '#fff' },
@@ -14,6 +14,8 @@ const look: Record<Kind, { bg: string; border: string; fg: string }> = {
   plain: { bg: colors.surface, border: colors.border, fg: colors.text },
   danger: { bg: colors.surface, border: colors.border, fg: colors.danger },
   ghost: { bg: 'transparent', border: 'transparent', fg: colors.primary },
+  /** The ADD button on a dish. */
+  add: { bg: colors.surface, border: colors.border, fg: colors.green },
 };
 
 type Props = {
@@ -25,7 +27,7 @@ type Props = {
   iconRight?: IconName;
   disabled?: boolean;
   busy?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Shown at the far right, e.g. the order total on "Place order". */
   trailing?: string;
   testID?: string;

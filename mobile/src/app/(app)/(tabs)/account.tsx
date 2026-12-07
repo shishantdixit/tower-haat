@@ -3,6 +3,8 @@ import { Alert, View } from 'react-native';
 import { useMyKitchen } from '@/api/hooks';
 import { logout, useSession } from '@/auth/session';
 import { formatPhone } from '@/lib/format';
+import { NotificationsCard } from '@/components/notifications-card';
+import { forgetPushDevice } from '@/notifications/push';
 import { Card, Icon, MenuList, MenuRow, Row, Screen, Text, colors } from '@/ui';
 
 /** Who is signed in, where orders go, the kitchen, legal pages and sign-out. */
@@ -14,7 +16,7 @@ export default function Account() {
   const confirmLogout = () =>
     Alert.alert('Sign out?', 'You can sign in again with your mobile number.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => void logout().catch(() => undefined) },
+      { text: 'Sign out', style: 'destructive', onPress: () => void forgetPushDevice().then(logout).catch(() => undefined) },
     ]);
 
   return (
@@ -51,6 +53,8 @@ export default function Account() {
         </View>
       </Card>
 
+
+      <NotificationsCard />
 
       <MenuList>
         {profile ? (

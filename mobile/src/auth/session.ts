@@ -1,6 +1,6 @@
-import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { ApiError, api, setTokenSource } from '../api/client';
+import { tokenStore } from './token-store';
 import type { AuthResponse, Me, OtpRequested, SaveProfileRequest } from '../api/types';
 
 const REFRESH_KEY = 'kbk.refresh-token';
@@ -29,7 +29,7 @@ let refreshing: Promise<boolean> | null = null;
 
 async function adopt(response: AuthResponse): Promise<Me> {
   if (response.refreshToken) {
-    await SecureStore.setItemAsync(REFRESH_KEY, response.refreshToken);
+    await tokenStore.set(REFRESH_KEY, response.refreshToken);
   }
   useSession.setState({
     status: 'signedIn',
@@ -41,14 +41,14 @@ async function adopt(response: AuthResponse): Promise<Me> {
 }
 
 async function forget(): Promise<void> {
-  await SecureStore.deleteItemAsync(REFRESH_KEY).catch(() => undefined);
+  await tokenStore.remove(REFRESH_KEY).catch(() => undefined);
   useSession.setState({ status: 'signedOut', user: null, accessToken: null, accessTokenExpiresAt: null });
 }
 
 /** Renews the session from the stored refresh token. Concurrent callers share one request. */
 export function refresh(): Promise<boolean> {
   refreshing ??= (async () => {
-    const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY);
+    const refreshToken = await tokenStore.get(REFRESH_KEY);
     if (!refreshToken) {
       await forget();
       return false;
@@ -74,7 +74,7 @@ setTokenSource({ accessToken: () => useSession.getState().accessToken, refresh }
 /** On app start: resume the stored session, if any. */
 export async function bootstrap(): Promise<void> {
   useSession.setState({ status: 'loading' });
-  const stored = await SecureStore.getItemAsync(REFRESH_KEY);
+  const stored = await tokenStore.get(REFRESH_KEY);
   if (!stored) {
     useSession.setState({ status: 'signedOut' });
     return;
@@ -105,7 +105,7 @@ export async function freshAccessToken(): Promise<string | null> {
 }
 
 export async function logout(): Promise<void> {
-  const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY);
+  const refreshToken = await tokenStore.get(REFRESH_KEY);
   try {
     await api.post('/api/auth/logout', { refreshToken }, { auth: false });
   } finally {
