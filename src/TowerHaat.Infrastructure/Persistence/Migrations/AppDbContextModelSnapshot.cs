@@ -121,6 +121,9 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasMaxLength(14)
                         .HasColumnType("nvarchar(14)");
 
+                    b.Property<Guid>("HomeSocietyId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("bit");
 
@@ -134,9 +137,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(80)");
 
                     b.Property<Guid>("OwnerUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("SocietyId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Status")
@@ -180,9 +180,7 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OwnerUserId");
 
-                    b.HasIndex("SocietyId");
-
-                    b.HasIndex("SocietyId", "Status");
+                    b.HasIndex("HomeSocietyId", "Status");
 
                     b.ToTable("Businesses");
                 });
@@ -200,17 +198,12 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("SocietyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BusinessId");
-
-                    b.HasIndex("SocietyId");
 
                     b.ToTable("BusinessPhotos");
                 });
@@ -457,6 +450,72 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TowerHaat.Domain.Businesses.DeliveryArea", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("DeliveryCharge")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("MinOrderValue")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid>("SocietyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SocietyId");
+
+                    b.HasIndex("BusinessId", "SocietyId")
+                        .IsUnique();
+
+                    b.ToTable("DeliveryAreas");
+                });
+
+            modelBuilder.Entity("TowerHaat.Domain.Businesses.DeliveryRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FulfilledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SocietyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SocietyId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BusinessId", "SocietyId");
+
+                    b.HasIndex("BusinessId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("DeliveryRequests");
+                });
+
             modelBuilder.Entity("TowerHaat.Domain.Catalog.CatalogItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -497,17 +556,12 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<Guid>("SocietyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BusinessId");
-
-                    b.HasIndex("SocietyId");
 
                     b.ToTable("CatalogItems");
                 });
@@ -574,6 +628,9 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasMaxLength(13)
                         .HasColumnType("nvarchar(13)");
 
+                    b.Property<Guid>("CustomerSocietyId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("CustomerUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -608,8 +665,10 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ReminderSentAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("SocietyId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("SocietyName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -632,7 +691,7 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SocietyId");
+                    b.HasIndex("CustomerSocietyId");
 
                     b.HasIndex("BusinessId", "OrderNo")
                         .IsUnique();
@@ -677,16 +736,11 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("SocietyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CatalogItemId");
 
                     b.HasIndex("OrderId");
-
-                    b.HasIndex("SocietyId");
 
                     b.ToTable("OrderItems");
                 });
@@ -709,17 +763,12 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("SocietyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("OrderId");
-
-                    b.HasIndex("SocietyId");
 
                     b.ToTable("OrderStatusChanges");
                 });
@@ -745,9 +794,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SettledAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("SocietyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -762,8 +808,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId")
                         .IsUnique();
-
-                    b.HasIndex("SocietyId");
 
                     b.ToTable("Payments");
                 });
@@ -946,15 +990,15 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TowerHaat.Domain.Users.User", null)
+                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
                         .WithMany()
-                        .HasForeignKey("OwnerUserId")
+                        .HasForeignKey("HomeSocietyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
+                    b.HasOne("TowerHaat.Domain.Users.User", null)
                         .WithMany()
-                        .HasForeignKey("SocietyId")
+                        .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -965,12 +1009,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .WithMany("Photos")
                         .HasForeignKey("BusinessId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
-                        .WithMany()
-                        .HasForeignKey("SocietyId")
-                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -983,17 +1021,47 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TowerHaat.Domain.Catalog.CatalogItem", b =>
+            modelBuilder.Entity("TowerHaat.Domain.Businesses.DeliveryArea", b =>
                 {
                     b.HasOne("TowerHaat.Domain.Businesses.Business", null)
-                        .WithMany()
+                        .WithMany("DeliveryAreas")
                         .HasForeignKey("BusinessId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("TowerHaat.Domain.Societies.Society", null)
                         .WithMany()
                         .HasForeignKey("SocietyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TowerHaat.Domain.Businesses.DeliveryRequest", b =>
+                {
+                    b.HasOne("TowerHaat.Domain.Businesses.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
+                        .WithMany()
+                        .HasForeignKey("SocietyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TowerHaat.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TowerHaat.Domain.Catalog.CatalogItem", b =>
+                {
+                    b.HasOne("TowerHaat.Domain.Businesses.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1015,15 +1083,15 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TowerHaat.Domain.Users.User", null)
+                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
                         .WithMany()
-                        .HasForeignKey("CustomerUserId")
+                        .HasForeignKey("CustomerSocietyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
+                    b.HasOne("TowerHaat.Domain.Users.User", null)
                         .WithMany()
-                        .HasForeignKey("SocietyId")
+                        .HasForeignKey("CustomerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1035,12 +1103,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
-                        .WithMany()
-                        .HasForeignKey("SocietyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("TowerHaat.Domain.Orders.OrderStatusChange", b =>
@@ -1050,12 +1112,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
-                        .WithMany()
-                        .HasForeignKey("SocietyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("TowerHaat.Domain.Orders.Payment", b =>
@@ -1064,12 +1120,6 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .WithOne("Payment")
                         .HasForeignKey("TowerHaat.Domain.Orders.Payment", "OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("TowerHaat.Domain.Societies.Society", null)
-                        .WithMany()
-                        .HasForeignKey("SocietyId")
-                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -1123,6 +1173,8 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("TowerHaat.Domain.Businesses.Business", b =>
                 {
+                    b.Navigation("DeliveryAreas");
+
                     b.Navigation("Photos");
                 });
 

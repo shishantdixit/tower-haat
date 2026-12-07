@@ -24,7 +24,7 @@ public sealed class OwnerBusinessTests : IDisposable
 
         Assert.Equal(BusinessStatus.Pending, business.Status);
         Assert.Equal(("Food", "Home kitchen", true), (business.BusinessTypeName, business.CategoryName, business.OrderingEnabled));
-        Assert.Equal(Society.AceDivinoId, (await _h.LoadAsync(business.Id)).SocietyId);
+        Assert.Equal(Society.AceDivinoId, (await _h.LoadAsync(business.Id)).HomeSocietyId);
     }
 
     [Fact]

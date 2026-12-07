@@ -33,6 +33,10 @@ public interface IAppDbContext
 
     DbSet<BusinessPhoto> BusinessPhotos { get; }
 
+    DbSet<DeliveryArea> DeliveryAreas { get; }
+
+    DbSet<DeliveryRequest> DeliveryRequests { get; }
+
     DbSet<CatalogItem> CatalogItems { get; }
 
     DbSet<Order> Orders { get; }

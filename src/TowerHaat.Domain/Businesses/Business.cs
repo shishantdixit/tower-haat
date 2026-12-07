@@ -3,20 +3,29 @@ using TowerHaat.Domain.Common;
 namespace TowerHaat.Domain.Businesses;
 
 /// <summary>
-/// A home business run by a resident (B-01). It is Pending until a platform admin approves it
-/// (A-02); only Active businesses appear in the society's directory.
+/// A home kitchen or business run by a resident (B-01). It is Pending until a platform admin
+/// approves it (A-02). It lives in its owner's society and delivers to the societies in its
+/// delivery areas, starting with its own; customers in those societies can order from it.
+/// Kitchens are platform data, not filtered by society: anyone can browse an active one.
 /// </summary>
-public class Business : Entity, ITenantEntity
+public class Business : Entity
 {
     public const int MaxPhotos = 6;
 
     private readonly List<BusinessPhoto> _photos = [];
+    private readonly List<DeliveryArea> _deliveryAreas = [];
 
     private Business()
     {
     }
 
-    public Business(Guid ownerUserId, BusinessType type, Category category, BusinessProfile profile, DateTime createdAt)
+    public Business(
+        Guid ownerUserId,
+        Guid homeSocietyId,
+        BusinessType type,
+        Category category,
+        BusinessProfile profile,
+        DateTime createdAt)
     {
         if (category.BusinessTypeId != type.Id)
         {
@@ -24,14 +33,17 @@ public class Business : Entity, ITenantEntity
         }
 
         OwnerUserId = ownerUserId;
+        HomeSocietyId = homeSocietyId;
         BusinessTypeId = type.Id;
         CategoryId = category.Id;
         Status = BusinessStatus.Pending;
         CreatedAt = createdAt;
         ApplyProfile(profile);
+        _deliveryAreas.Add(new DeliveryArea(this, homeSocietyId, null, null, createdAt));
     }
 
-    public Guid SocietyId { get; set; }
+    /// <summary>The owner's society, where the kitchen is.</summary>
+    public Guid HomeSocietyId { get; private set; }
 
     public Guid OwnerUserId { get; private set; }
 
@@ -69,6 +81,51 @@ public class Business : Entity, ITenantEntity
     public decimal DeliveryCharge { get; private set; }
 
     public IReadOnlyCollection<BusinessPhoto> Photos => _photos;
+
+    /// <summary>The societies the kitchen delivers to, each with its own charges if set.</summary>
+    public IReadOnlyCollection<DeliveryArea> DeliveryAreas => _deliveryAreas;
+
+    public bool DeliversTo(Guid societyId) => _deliveryAreas.Any(a => a.SocietyId == societyId);
+
+    /// <summary>Delivery charge and minimum order for a society: its own if set, else the kitchen's.</summary>
+    public (decimal DeliveryCharge, decimal MinOrderValue) ChargesFor(Guid societyId)
+    {
+        var area = _deliveryAreas.SingleOrDefault(a => a.SocietyId == societyId);
+        return (area?.DeliveryCharge ?? DeliveryCharge, area?.MinOrderValue ?? MinOrderValue);
+    }
+
+    /// <summary>Starts delivering to a society, or changes its charges. Null charges use the kitchen's.</summary>
+    public DeliveryArea SetDeliveryArea(Guid societyId, decimal? deliveryCharge, decimal? minOrderValue, DateTime now)
+    {
+        if (deliveryCharge < 0 || minOrderValue < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(deliveryCharge), "Amounts cannot be negative.");
+        }
+
+        var area = _deliveryAreas.SingleOrDefault(a => a.SocietyId == societyId);
+        if (area is null)
+        {
+            area = new DeliveryArea(this, societyId, deliveryCharge, minOrderValue, now);
+            _deliveryAreas.Add(area);
+        }
+        else
+        {
+            area.SetCharges(deliveryCharge, minOrderValue);
+        }
+        return area;
+    }
+
+    /// <summary>Stops delivering to a society. A kitchen always delivers somewhere.</summary>
+    public void RemoveDeliveryArea(Guid societyId)
+    {
+        var area = _deliveryAreas.SingleOrDefault(a => a.SocietyId == societyId)
+            ?? throw new InvalidOperationException("The kitchen does not deliver to this society.");
+        if (_deliveryAreas.Count == 1)
+        {
+            throw new InvalidOperationException("A kitchen needs at least one society to deliver to.");
+        }
+        _deliveryAreas.Remove(area);
+    }
 
     /// <summary>Edits the profile. A rejected business goes back to Pending for another review.</summary>
     public void UpdateProfile(Category category, BusinessProfile profile)

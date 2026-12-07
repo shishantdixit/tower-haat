@@ -38,7 +38,24 @@ public sealed record OwnerBusinessResponse(
     string? StatusNote,
     BusinessSettingsResponse Settings,
     bool IsOpenNow,
-    IReadOnlyList<PhotoResponse> Photos);
+    IReadOnlyList<PhotoResponse> Photos,
+    Guid HomeSocietyId,
+    IReadOnlyList<DeliveryAreaResponse> DeliveryAreas);
+
+/// <summary>A society the kitchen delivers to; null charges mean the kitchen's own.</summary>
+public sealed record DeliveryAreaResponse(
+    Guid SocietyId,
+    string SocietyName,
+    bool IsHome,
+    decimal? DeliveryCharge,
+    decimal? MinOrderValue);
+
+public sealed record DeliveryAreaRequest(decimal? DeliveryCharge, decimal? MinOrderValue);
+
+/// <summary>The kitchen after the change, and the residents whose request it fulfilled.</summary>
+public sealed record DeliveryAreaChange(OwnerBusinessResponse Business, IReadOnlyList<Guid> NotifyUserIds);
+
+public sealed record DeliveryRequestSummary(Guid SocietyId, string SocietyName, int Count, DateTime LatestAt);
 
 public sealed record BusinessSettingsResponse(
     string OpensAt,

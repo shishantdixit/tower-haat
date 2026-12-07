@@ -2,7 +2,7 @@ using TowerHaat.Domain.Common;
 
 namespace TowerHaat.Domain.Businesses;
 
-public class BusinessPhoto : Entity, ITenantEntity
+public class BusinessPhoto : Entity
 {
     private BusinessPhoto()
     {
@@ -10,13 +10,10 @@ public class BusinessPhoto : Entity, ITenantEntity
 
     internal BusinessPhoto(Business business, string fileKey, int sortOrder)
     {
-        SocietyId = business.SocietyId;
         BusinessId = business.Id;
         FileKey = fileKey;
         SortOrder = sortOrder;
     }
-
-    public Guid SocietyId { get; set; }
 
     public Guid BusinessId { get; private set; }
 

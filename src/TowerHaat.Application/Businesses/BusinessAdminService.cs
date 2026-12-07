@@ -8,16 +8,15 @@ using TowerHaat.Domain.Businesses;
 namespace TowerHaat.Application.Businesses;
 
 /// <summary>Platform admin approval queue (A-02): approve, reject or deactivate with a note.</summary>
-public sealed class BusinessAdminService(IAppDbContext db, ISocietyScope scope, TimeProvider time)
+public sealed class BusinessAdminService(IAppDbContext db, TimeProvider time)
 {
     public const int MaxNoteLength = 500;
 
     /// <summary>Businesses of every society, oldest first, so the queue is worked in order.</summary>
     public async Task<List<AdminBusinessResponse>> ListAsync(BusinessStatus? status, CancellationToken cancellationToken)
     {
-        // A platform admin view across societies, so the tenancy filter is ignored on purpose.
+        // Kitchens are platform data; owners' addresses are society data, read across societies on purpose.
         var businesses = await db.Businesses
-            .IgnoreQueryFilters([TenancyFilter.Name])
             .Include(b => b.Photos)
             .Where(b => status == null || b.Status == status)
             .ToListAsync(cancellationToken);
@@ -47,8 +46,8 @@ public sealed class BusinessAdminService(IAppDbContext db, ISocietyScope scope, 
                     b.Id,
                     b.Name,
                     b.Description,
-                    b.SocietyId,
-                    societies.GetValueOrDefault(b.SocietyId, string.Empty),
+                    b.HomeSocietyId,
+                    societies.GetValueOrDefault(b.HomeSocietyId, string.Empty),
                     owner.Name ?? string.Empty,
                     owner.Phone,
                     addressText,
@@ -75,16 +74,8 @@ public sealed class BusinessAdminService(IAppDbContext db, ISocietyScope scope, 
 
     private async Task DecideAsync(Guid businessId, Action<Business> decide, CancellationToken cancellationToken)
     {
-        var societyId = await db.Businesses
-            .IgnoreQueryFilters([TenancyFilter.Name])
-            .Where(b => b.Id == businessId)
-            .Select(b => (Guid?)b.SocietyId)
-            .SingleOrDefaultAsync(cancellationToken)
+        var business = await db.Businesses.SingleOrDefaultAsync(b => b.Id == businessId, cancellationToken)
             ?? throw new AppException(ErrorKind.NotFound, "Business not found.");
-
-        // Work inside the business's society so the save passes the tenancy checks.
-        scope.Use(societyId);
-        var business = await db.Businesses.SingleAsync(b => b.Id == businessId, cancellationToken);
 
         try
         {

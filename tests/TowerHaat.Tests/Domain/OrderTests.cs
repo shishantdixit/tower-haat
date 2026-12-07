@@ -14,13 +14,13 @@ public sealed class OrderTests
     private static Order NewOrder()
     {
         var type = new BusinessType("Food", true, 1);
-        var business = new Business(Owner, type, new Category(type.Id, "Home kitchen", 1), new BusinessProfile("K", null, null, null, "+919876543210"), Now);
+        var business = new Business(Owner, Guid.CreateVersion7(), type, new Category(type.Id, "Home kitchen", 1), new BusinessProfile("K", null, null, null, "+919876543210"), Now);
         business.UpdateSettings(BusinessHours.Default, 0, 20);
         var thali = new CatalogItem(business, new CatalogItemDetails("Thali", null, 120, true, null, false, 0), Now);
         var roti = new CatalogItem(business, new CatalogItemDetails("Roti", null, 10.5m, true, null, false, 0), Now);
         return new Order(
-            business, Customer, 1, new OrderCustomer("Ravi", "+919876500001", "A", "101"),
-            [(thali, 2), (roti, 4)], null, null, PaymentMethod.Cod, Guid.NewGuid(), Now);
+            business, Customer, 1, new OrderCustomer("Ravi", "+919876500001", Guid.CreateVersion7(), "Ace Divino", "A", "101"),
+            [(thali, 2), (roti, 4)], business.DeliveryCharge, null, null, PaymentMethod.Cod, Guid.NewGuid(), Now);
     }
 
     [Fact]

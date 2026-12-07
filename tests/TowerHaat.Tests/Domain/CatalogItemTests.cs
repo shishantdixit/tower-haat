@@ -10,7 +10,7 @@ public sealed class CatalogItemTests
     {
         var type = new BusinessType("Food", true, 1);
         var category = new Category(type.Id, "Home kitchen", 1);
-        var business = new Business(Guid.CreateVersion7(), type, category, new BusinessProfile("K", null, null, null, "+919876543210"), DateTime.UtcNow);
+        var business = new Business(Guid.CreateVersion7(), Guid.CreateVersion7(), type, category, new BusinessProfile("K", null, null, null, "+919876543210"), DateTime.UtcNow);
         return new CatalogItem(business, new CatalogItemDetails("Thali", null, 120, true, dailyLimit, false, 0), DateTime.UtcNow);
     }
 

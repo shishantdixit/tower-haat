@@ -7,6 +7,8 @@ public sealed record CategoryChip(Guid Id, string Name, int Count);
 /// <summary>
 /// A business on the home screen. <see cref="IsPureVeg"/> is true when every visible item is marked veg;
 /// <see cref="Dishes"/> names the visible items, so the home screen can show and search them.
+/// <see cref="DeliversToYou"/> says whether the customer's society is one of its delivery areas;
+/// the charges are that society's, and <see cref="IsAcceptingOrders"/> is false where it does not deliver.
 /// </summary>
 public sealed record BusinessCard(
     Guid Id,
@@ -24,7 +26,11 @@ public sealed record BusinessCard(
     decimal MinOrderValue,
     decimal DeliveryCharge,
     bool IsPureVeg,
-    IReadOnlyList<string> Dishes);
+    IReadOnlyList<string> Dishes,
+    bool DeliversToYou,
+    bool HasRequestedDelivery,
+    string HomeSocietyName,
+    int DeliverySocietyCount);
 
 public sealed record BusinessPage(
     Guid Id,
@@ -45,7 +51,11 @@ public sealed record BusinessPage(
     string WhatsAppUrl,
     bool IsOwnerPreview,
     IReadOnlyList<string> PhotoUrls,
-    IReadOnlyList<MenuItem> Items);
+    IReadOnlyList<MenuItem> Items,
+    bool DeliversToYou,
+    bool HasRequestedDelivery,
+    string HomeSocietyName,
+    IReadOnlyList<string> DeliverySocieties);
 
 public sealed record MenuItem(
     Guid Id,

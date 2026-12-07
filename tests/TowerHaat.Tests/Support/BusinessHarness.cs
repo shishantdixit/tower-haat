@@ -102,7 +102,7 @@ public sealed class BusinessHarness : IDisposable
             db,
             owner,
             new CatalogService(db, owner, Files, Time),
-            new BusinessAdminService(db, society, Time),
+            new BusinessAdminService(db, Time),
             new BusinessTypeService(db),
             new DirectoryService(db, society, Time),
             new OrderService(db, society, views, notifications, Time),

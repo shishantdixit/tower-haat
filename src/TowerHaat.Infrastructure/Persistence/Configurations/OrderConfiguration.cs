@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TowerHaat.Domain.Businesses;
 using TowerHaat.Domain.Orders;
+using TowerHaat.Domain.Societies;
 using TowerHaat.Domain.Users;
 
 namespace TowerHaat.Infrastructure.Persistence.Configurations;
@@ -13,6 +14,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Note).HasMaxLength(300);
         builder.Property(o => o.CustomerName).HasMaxLength(80).IsRequired();
         builder.Property(o => o.CustomerPhone).HasMaxLength(13).IsRequired();
+        builder.Property(o => o.SocietyName).HasMaxLength(120).IsRequired();
         builder.Property(o => o.Tower).HasMaxLength(50).IsRequired();
         builder.Property(o => o.Flat).HasMaxLength(20).IsRequired();
 
@@ -21,9 +23,11 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => new { o.CustomerUserId, o.IdempotencyKey }).IsUnique();
         builder.HasIndex(o => new { o.BusinessId, o.Status });
         builder.HasIndex(o => new { o.Status, o.PlacedAt });
+        builder.HasIndex(o => o.CustomerSocietyId);
 
         builder.HasOne<Business>().WithMany().HasForeignKey(o => o.BusinessId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(o => o.CustomerUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Society>().WithMany().HasForeignKey(o => o.CustomerSocietyId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(o => o.Items).HasField("_items");

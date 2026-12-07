@@ -38,6 +38,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentSociet
 
     public DbSet<BusinessPhoto> BusinessPhotos => Set<BusinessPhoto>();
 
+    public DbSet<DeliveryArea> DeliveryAreas => Set<DeliveryArea>();
+
+    public DbSet<DeliveryRequest> DeliveryRequests => Set<DeliveryRequest>();
+
     public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
 
     public DbSet<Order> Orders => Set<Order>();

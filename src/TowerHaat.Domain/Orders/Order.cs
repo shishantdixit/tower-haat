@@ -7,9 +7,10 @@ namespace TowerHaat.Domain.Orders;
 /// One order from one customer to one business (C-06). Name, price and delivery address are
 /// copied in, so later catalog or profile edits never change it. The status follows
 /// Placed → Accepted → Preparing → OutForDelivery → Delivered, or ends Rejected, Expired,
-/// CancelledByCustomer (only while Placed) or CancelledByOwner (with a reason).
+/// CancelledByCustomer (only while Placed) or CancelledByOwner (with a reason). The customer and
+/// the kitchen may live in different societies; access follows who placed it and who owns the kitchen.
 /// </summary>
-public class Order : Entity, ITenantEntity
+public class Order : Entity
 {
     /// <summary>A Placed order not accepted within this time expires.</summary>
     public static readonly TimeSpan AcceptWithin = TimeSpan.FromMinutes(30);
@@ -27,6 +28,7 @@ public class Order : Entity, ITenantEntity
         int orderNo,
         OrderCustomer customer,
         IReadOnlyList<(Catalog.CatalogItem Item, int Quantity)> lines,
+        decimal deliveryCharge,
         DateTime? preferredTime,
         string? note,
         PaymentMethod paymentMethod,
@@ -38,12 +40,13 @@ public class Order : Entity, ITenantEntity
             throw new InvalidOperationException("An order needs at least one item.");
         }
 
-        SocietyId = business.SocietyId;
+        CustomerSocietyId = customer.SocietyId;
         BusinessId = business.Id;
         CustomerUserId = customerUserId;
         OrderNo = orderNo;
         CustomerName = customer.Name;
         CustomerPhone = customer.Phone;
+        SocietyName = customer.SocietyName;
         Tower = customer.Tower;
         Flat = customer.Flat;
         PreferredTime = preferredTime;
@@ -59,12 +62,13 @@ public class Order : Entity, ITenantEntity
 
         Payment = new Payment(this);
         Subtotal = _items.Sum(i => i.LineTotal);
-        DeliveryCharge = business.DeliveryCharge;
+        DeliveryCharge = deliveryCharge;
         Total = Subtotal + DeliveryCharge;
         Record(OrderStatus.Placed, customerUserId, reason: null, now);
     }
 
-    public Guid SocietyId { get; set; }
+    /// <summary>The customer's society at order time.</summary>
+    public Guid CustomerSocietyId { get; private set; }
 
     public Guid BusinessId { get; private set; }
 
@@ -90,6 +94,9 @@ public class Order : Entity, ITenantEntity
     public string CustomerName { get; private set; } = null!;
 
     public string CustomerPhone { get; private set; } = null!;
+
+    /// <summary>Snapshot of the customer's society name, part of the delivery address.</summary>
+    public string SocietyName { get; private set; } = null!;
 
     public string Tower { get; private set; } = null!;
 
@@ -268,4 +275,4 @@ public class Order : Entity, ITenantEntity
 }
 
 /// <summary>Who ordered and where to deliver, copied at order time.</summary>
-public sealed record OrderCustomer(string Name, string Phone, string Tower, string Flat);
+public sealed record OrderCustomer(string Name, string Phone, Guid SocietyId, string SocietyName, string Tower, string Flat);

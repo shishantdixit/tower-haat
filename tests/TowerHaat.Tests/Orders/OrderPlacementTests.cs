@@ -241,7 +241,7 @@ public sealed class OrderPlacementTests : IDisposable
     }
 
     [Fact]
-    public async Task Resident_of_another_society_cannot_order()
+    public async Task Resident_of_a_society_the_kitchen_does_not_deliver_to_cannot_order()
     {
         var (k, _) = await SetUpAsync();
         var outsider = await _h.ResidentAsync(_h.OtherSociety.Id);
@@ -249,7 +249,29 @@ public sealed class OrderPlacementTests : IDisposable
         var error = await Assert.ThrowsAsync<AppException>(
             () => _h.As(_h.OtherSociety.Id).Orders.PlaceAsync(outsider, k.Request([(k.Thali, 1)]), _h.Ct));
 
-        Assert.Contains("not taking orders", error.Message);
+        Assert.Contains("does not deliver to your society", error.Message);
+    }
+
+    [Fact]
+    public async Task Kitchen_delivering_to_another_society_takes_its_orders_with_that_societys_charges()
+    {
+        var (k, _) = await SetUpAsync();
+        await _h.As(Society.AceDivinoId).Owner.SetDeliveryAreaAsync(
+            k.OwnerId, _h.OtherSociety.Id, new DeliveryAreaRequest(DeliveryCharge: 40, MinOrderValue: 200), _h.Ct);
+        var outsider = await _h.ResidentAsync(_h.OtherSociety.Id);
+        var orders = _h.As(_h.OtherSociety.Id).Orders;
+
+        var tooSmall = await Assert.ThrowsAsync<AppException>(
+            () => orders.PlaceAsync(outsider, k.Request([(k.Thali, 1)]), _h.Ct));
+        var order = await orders.PlaceAsync(outsider, k.Request([(k.Thali, 2)]), _h.Ct);
+
+        Assert.Contains("₹200", tooSmall.Message);
+        Assert.Equal((240m, 40m, 280m), (order.Subtotal, order.DeliveryCharge, order.Total));
+        Assert.Equal("Other Society", order.SocietyName);
+
+        // The owner, in Ace Divino, sees the order from the other society.
+        var owned = await _h.As(Society.AceDivinoId).OwnerOrders.GetAsync(k.OwnerId, order.Id, _h.Ct);
+        Assert.Equal(order.Id, owned.Id);
     }
 
     [Fact]

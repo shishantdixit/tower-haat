@@ -20,8 +20,9 @@ public sealed class OrderService(
     public static readonly TimeSpan MinLeadTime = TimeSpan.FromMinutes(15);
 
     /// <summary>
-    /// Places an order after checking every rule: the business is active and taking orders now,
-    /// items are on its menu and in stock, the minimum order is met. The same idempotency key
+    /// Places an order after checking every rule: the business is active, delivers to the
+    /// customer's society and is taking orders now, items are on its menu and in stock, and that
+    /// society's minimum order is met (its delivery charge applies). The same idempotency key
     /// returns the order already placed instead of a second one.
     /// </summary>
     public async Task<OrderResponse> PlaceAsync(Guid userId, PlaceOrderRequest request, CancellationToken cancellationToken)
@@ -37,7 +38,9 @@ public sealed class OrderService(
         }
 
         var now = time.GetUtcNow().UtcDateTime;
-        var business = await db.Businesses.SingleOrDefaultAsync(b => b.Id == request.BusinessId, cancellationToken);
+        var business = await db.Businesses
+            .Include(b => b.DeliveryAreas)
+            .SingleOrDefaultAsync(b => b.Id == request.BusinessId, cancellationToken);
         var type = business is null
             ? null
             : await db.BusinessTypes.SingleAsync(t => t.Id == business.BusinessTypeId, cancellationToken);
@@ -52,6 +55,16 @@ public sealed class OrderService(
             throw new AppException(ErrorKind.Validation, "You cannot order from your own business.");
         }
 
+        var customerSociety = society.SocietyId.Value;
+        if (!business.DeliversTo(customerSociety))
+        {
+            throw new AppException(
+                ErrorKind.Validation,
+                $"{business.Name} does not deliver to your society yet. You can ask them to.");
+        }
+
+        var (deliveryCharge, minOrderValue) = business.ChargesFor(customerSociety);
+
         var localNow = IndiaTime.TimeNow(time);
         if (!business.IsOpen || !business.IsOpenAt(localNow))
         {
@@ -65,11 +78,11 @@ public sealed class OrderService(
 
         var lines = await LoadLinesAsync(business, request.Items, cancellationToken);
         var subtotal = lines.Sum(l => l.Item.Price * l.Quantity);
-        if (subtotal < business.MinOrderValue)
+        if (subtotal < minOrderValue)
         {
             throw new AppException(
                 ErrorKind.Validation,
-                $"The minimum order is ₹{business.MinOrderValue:0.##}. Add ₹{business.MinOrderValue - subtotal:0.##} more.");
+                $"The minimum order is ₹{minOrderValue:0.##}. Add ₹{minOrderValue - subtotal:0.##} more.");
         }
 
         if (request.PaymentMethod == PaymentMethod.Upi && business.UpiId is null)
@@ -85,7 +98,7 @@ public sealed class OrderService(
         for (var attempt = 1; ; attempt++)
         {
             var orderNo = (await db.Orders.Where(o => o.BusinessId == business.Id).MaxAsync(o => (int?)o.OrderNo, cancellationToken) ?? 0) + 1;
-            var order = new Order(business, userId, orderNo, customer, lines, preferredTime, note, request.PaymentMethod, request.IdempotencyKey, now);
+            var order = new Order(business, userId, orderNo, customer, lines, deliveryCharge, preferredTime, note, request.PaymentMethod, request.IdempotencyKey, now);
             db.Orders.Add(order);
 
             try
@@ -274,10 +287,13 @@ public sealed class OrderService(
             .Include(p => p.Flat!).ThenInclude(f => f.Tower)
             .SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken)
             ?? throw new AppException(ErrorKind.Forbidden, "Finish signing up before you order.");
+        var societyName = await db.Societies.Where(s => s.Id == profile.SocietyId).Select(s => s.Name).SingleAsync(cancellationToken);
 
         return new OrderCustomer(
             user.Name ?? string.Empty,
             user.Phone,
+            profile.SocietyId,
+            societyName,
             profile.Flat?.Tower.Name ?? profile.ManualTower ?? string.Empty,
             profile.Flat?.Number ?? profile.ManualFlat ?? string.Empty);
     }

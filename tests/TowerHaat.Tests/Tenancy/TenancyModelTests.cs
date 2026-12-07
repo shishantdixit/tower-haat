@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using TowerHaat.Domain.Auth;
 using TowerHaat.Domain.Businesses;
+using TowerHaat.Domain.Catalog;
+using TowerHaat.Domain.Orders;
 using TowerHaat.Domain.Common;
 using TowerHaat.Domain.Notifications;
 using TowerHaat.Domain.Societies;
@@ -14,6 +16,8 @@ namespace TowerHaat.Tests.Tenancy;
 public sealed class TenancyModelTests : IDisposable
 {
     // Entities shared by every society. Adding one here is a deliberate, reviewed decision.
+    // Kitchens deliver to several societies, so kitchens, their menus and orders are platform data
+    // guarded by ownership (the customer, the kitchen's owner, a platform admin).
     private static readonly HashSet<Type> GlobalEntities =
     [
         typeof(Society),
@@ -23,6 +27,15 @@ public sealed class TenancyModelTests : IDisposable
         typeof(BusinessType),
         typeof(Category),
         typeof(PushSubscription),
+        typeof(Business),
+        typeof(BusinessPhoto),
+        typeof(DeliveryArea),
+        typeof(DeliveryRequest),
+        typeof(CatalogItem),
+        typeof(Order),
+        typeof(OrderItem),
+        typeof(OrderStatusChange),
+        typeof(Payment),
     ];
 
     private readonly TestDatabase _database = new();

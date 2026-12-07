@@ -22,7 +22,7 @@ public enum PaymentStatus
 /// Any payment that changed hands → Refunded
 /// </code>
 /// </summary>
-public class Payment : Entity, ITenantEntity
+public class Payment : Entity
 {
     private Payment()
     {
@@ -30,12 +30,9 @@ public class Payment : Entity, ITenantEntity
 
     internal Payment(Order order)
     {
-        SocietyId = order.SocietyId;
         OrderId = order.Id;
         Status = PaymentStatus.Pending;
     }
-
-    public Guid SocietyId { get; set; }
 
     public Guid OrderId { get; private set; }
 

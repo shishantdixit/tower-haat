@@ -3,7 +3,7 @@ using TowerHaat.Domain.Common;
 namespace TowerHaat.Domain.Orders;
 
 /// <summary>One step of an order's timeline (C-07).</summary>
-public class OrderStatusChange : Entity, ITenantEntity
+public class OrderStatusChange : Entity
 {
     private OrderStatusChange()
     {
@@ -11,15 +11,12 @@ public class OrderStatusChange : Entity, ITenantEntity
 
     internal OrderStatusChange(Order order, OrderStatus status, Guid? changedByUserId, string? reason, DateTime at)
     {
-        SocietyId = order.SocietyId;
         OrderId = order.Id;
         Status = status;
         ChangedByUserId = changedByUserId;
         Reason = reason;
         At = at;
     }
-
-    public Guid SocietyId { get; set; }
 
     public Guid OrderId { get; private set; }
 

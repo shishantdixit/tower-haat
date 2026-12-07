@@ -4,7 +4,7 @@ using TowerHaat.Domain.Common;
 namespace TowerHaat.Domain.Orders;
 
 /// <summary>A line of an order with the item's name and price as they were when ordered.</summary>
-public class OrderItem : Entity, ITenantEntity
+public class OrderItem : Entity
 {
     public const int MaxQuantity = 50;
 
@@ -19,7 +19,6 @@ public class OrderItem : Entity, ITenantEntity
             throw new ArgumentOutOfRangeException(nameof(quantity), $"Quantity must be between 1 and {MaxQuantity}.");
         }
 
-        SocietyId = order.SocietyId;
         OrderId = order.Id;
         CatalogItemId = item.Id;
         NameSnapshot = item.Name;
@@ -28,8 +27,6 @@ public class OrderItem : Entity, ITenantEntity
         Quantity = quantity;
         LineTotal = item.Price * quantity;
     }
-
-    public Guid SocietyId { get; set; }
 
     public Guid OrderId { get; private set; }
 

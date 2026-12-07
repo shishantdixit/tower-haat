@@ -12,17 +12,19 @@ public sealed class DirectoryTests : IDisposable
     private readonly BusinessHarness _h = new();
 
     [Fact]
-    public async Task Residents_see_active_businesses_of_their_own_society_only()
+    public async Task Residents_see_every_active_kitchen_those_delivering_to_them_first()
     {
-        await _h.BusinessAsync("Asha's Kitchen");
+        await _h.BusinessAsync("Z Asha's Kitchen");
         await _h.BusinessAsync("Pending Kitchen", approve: false);
-        await _h.BusinessAsync("Other Society Kitchen", _h.OtherSociety.Id);
-        await _h.ResidentAsync();
+        await _h.BusinessAsync("A Other Society Kitchen", _h.OtherSociety.Id);
+        var customer = await _h.ResidentAsync();
 
-        var directory = await _h.As(Society.AceDivinoId).Directory.ListAsync(_h.Ct);
+        var directory = await _h.As(Society.AceDivinoId).Directory.ListAsync(customer, _h.Ct);
 
-        Assert.Equal(["Asha's Kitchen"], directory.Businesses.Select(b => b.Name));
-        Assert.Equal([("Home kitchen", 1)], directory.Categories.Select(c => (c.Name, c.Count)));
+        Assert.Equal(
+            [("Z Asha's Kitchen", true, true, "Ace Divino"), ("A Other Society Kitchen", false, false, "Other Society")],
+            directory.Businesses.Select(b => (b.Name, b.DeliversToYou, b.IsAcceptingOrders, b.HomeSocietyName)));
+        Assert.Equal([("Home kitchen", 2)], directory.Categories.Select(c => (c.Name, c.Count)));
     }
 
     [Fact]
@@ -32,7 +34,7 @@ public sealed class DirectoryTests : IDisposable
         await _h.BusinessAsync("Z Open Kitchen");
         await _h.As(Society.AceDivinoId).Owner.SetOpenAsync(closedOwner, false, _h.Ct);
 
-        var cards = (await _h.As(Society.AceDivinoId).Directory.ListAsync(_h.Ct)).Businesses;
+        var cards = (await _h.As(Society.AceDivinoId).Directory.ListAsync(await _h.ResidentAsync(), _h.Ct)).Businesses;
 
         Assert.Equal([("Z Open Kitchen", true), ("A Closed Kitchen", false)], cards.Select(c => (c.Name, c.IsOpenNow)));
     }
@@ -51,7 +53,7 @@ public sealed class DirectoryTests : IDisposable
         await directory.Catalog.CreateAsync(mixedOwner, new SaveItemRequest("Dal", null, 90, true, null, true, false, 1), _h.Ct);
         await directory.Catalog.CreateAsync(mixedOwner, new SaveItemRequest("Chicken curry", null, 180, false, null, true, false, 2), _h.Ct);
 
-        var cards = (await directory.Directory.ListAsync(_h.Ct)).Businesses.ToDictionary(c => c.Name);
+        var cards = (await directory.Directory.ListAsync(await _h.ResidentAsync(), _h.Ct)).Businesses.ToDictionary(c => c.Name);
 
         var veg = cards["Veg Kitchen"];
         Assert.Equal((150m, 20m, true), (veg.MinOrderValue, veg.DeliveryCharge, veg.IsPureVeg));
@@ -71,7 +73,7 @@ public sealed class DirectoryTests : IDisposable
         await _h.As(Society.AceDivinoId).Owner.UpdateSettingsAsync(
             lateOwner, new BusinessSettingsRequest("08:00", "23:00", "11:00", 0, 0), _h.Ct);
 
-        var cards = (await _h.As(Society.AceDivinoId).Directory.ListAsync(_h.Ct)).Businesses;
+        var cards = (await _h.As(Society.AceDivinoId).Directory.ListAsync(await _h.ResidentAsync(), _h.Ct)).Businesses;
 
         Assert.Equal(
             [("Z Kitchen Taking Orders", true, true), ("A Kitchen Past Last Order", true, false)],
@@ -130,15 +132,17 @@ public sealed class DirectoryTests : IDisposable
     }
 
     [Fact]
-    public async Task Business_of_another_society_is_not_found()
+    public async Task Kitchen_of_another_society_can_be_browsed_but_not_ordered_from()
     {
         var (_, id) = await _h.BusinessAsync(societyId: _h.OtherSociety.Id);
         var customer = await _h.ResidentAsync();
 
-        var error = await Assert.ThrowsAsync<AppException>(
-            () => _h.As(Society.AceDivinoId).Directory.GetAsync(customer, id, _h.Ct));
+        var page = await _h.As(Society.AceDivinoId).Directory.GetAsync(customer, id, _h.Ct);
 
-        Assert.Equal(ErrorKind.NotFound, error.Kind);
+        Assert.False(page.DeliversToYou);
+        Assert.False(page.IsAcceptingOrders);
+        Assert.Equal("Other Society", page.HomeSocietyName);
+        Assert.Equal(["Other Society"], page.DeliverySocieties);
     }
 
     [Fact]
@@ -156,7 +160,7 @@ public sealed class DirectoryTests : IDisposable
     [Fact]
     public async Task Directory_needs_a_society()
     {
-        await Assert.ThrowsAsync<AppException>(() => _h.As(societyId: null).Directory.ListAsync(_h.Ct));
+        await Assert.ThrowsAsync<AppException>(() => _h.As(societyId: null).Directory.ListAsync(Guid.CreateVersion7(), _h.Ct));
     }
 
     public void Dispose() => _h.Dispose();

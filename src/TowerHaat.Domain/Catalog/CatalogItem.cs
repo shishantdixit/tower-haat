@@ -4,7 +4,7 @@ using TowerHaat.Domain.Common;
 namespace TowerHaat.Domain.Catalog;
 
 /// <summary>An item a kitchen or seller offers (B-03).</summary>
-public class CatalogItem : Entity, ITenantEntity
+public class CatalogItem : Entity
 {
     private CatalogItem()
     {
@@ -12,14 +12,11 @@ public class CatalogItem : Entity, ITenantEntity
 
     public CatalogItem(Business business, CatalogItemDetails details, DateTime createdAt)
     {
-        SocietyId = business.SocietyId;
         BusinessId = business.Id;
         CreatedAt = createdAt;
         IsAvailableToday = true;
         Update(details);
     }
-
-    public Guid SocietyId { get; set; }
 
     public Guid BusinessId { get; private set; }
 

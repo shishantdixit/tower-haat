@@ -42,6 +42,15 @@ internal static class OwnerBusinessEndpoints
             return TypedResults.NoContent();
         });
 
+        group.MapPut("/delivery-areas/{societyId:guid}", async (Guid societyId, DeliveryAreaRequest request, ClaimsPrincipal user, OwnerBusinessService owner, CancellationToken ct) =>
+            TypedResults.Ok((await owner.SetDeliveryAreaAsync(user.GetUserId(), societyId, request, ct)).Business));
+
+        group.MapDelete("/delivery-areas/{societyId:guid}", async (Guid societyId, ClaimsPrincipal user, OwnerBusinessService owner, CancellationToken ct) =>
+            TypedResults.Ok(await owner.RemoveDeliveryAreaAsync(user.GetUserId(), societyId, ct)));
+
+        group.MapGet("/delivery-requests", async (ClaimsPrincipal user, OwnerBusinessService owner, CancellationToken ct) =>
+            TypedResults.Ok(await owner.DeliveryRequestsAsync(user.GetUserId(), ct)));
+
         var items = group.MapGroup("/items");
 
         items.MapGet("/", async (ClaimsPrincipal user, CatalogService catalog, CancellationToken ct) =>

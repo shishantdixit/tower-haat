@@ -14,10 +14,10 @@ public sealed class PaymentRuleTests
     private static Order NewOrder(PaymentMethod method)
     {
         var type = new BusinessType("Food", true, 1);
-        var business = new Business(Owner, type, new Category(type.Id, "Home kitchen", 1), new BusinessProfile("K", null, "k@okaxis", null, "+919876543210"), Now);
+        var business = new Business(Owner, Guid.CreateVersion7(), type, new Category(type.Id, "Home kitchen", 1), new BusinessProfile("K", null, "k@okaxis", null, "+919876543210"), Now);
         var thali = new CatalogItem(business, new CatalogItemDetails("Thali", null, 120, true, null, false, 0), Now);
-        return new Order(business, Guid.CreateVersion7(), 1, new OrderCustomer("Ravi", "+919876500001", "A", "101"),
-            [(thali, 1)], null, null, method, Guid.NewGuid(), Now);
+        return new Order(business, Guid.CreateVersion7(), 1, new OrderCustomer("Ravi", "+919876500001", Guid.CreateVersion7(), "Ace Divino", "A", "101"),
+            [(thali, 1)], business.DeliveryCharge, null, null, method, Guid.NewGuid(), Now);
     }
 
     private static Order Accepted(PaymentMethod method)

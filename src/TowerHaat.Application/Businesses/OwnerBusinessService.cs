@@ -8,7 +8,10 @@ using TowerHaat.Domain.Users;
 
 namespace TowerHaat.Application.Businesses;
 
-/// <summary>A resident's own business: registration (B-01), profile, settings (B-02) and photos.</summary>
+/// <summary>
+/// A resident's own business: registration (B-01), profile, settings (B-02), photos, and the
+/// societies it delivers to with the residents' requests for more.
+/// </summary>
 public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety society, IFileStorage files, TimeProvider time)
 {
     public const int MaxNameLength = 80;
@@ -39,7 +42,8 @@ public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety socie
         var category = await FindCategoryAsync(type.Id, request.CategoryId, cancellationToken);
         var ownerPhone = await db.Users.Where(u => u.Id == userId).Select(u => u.Phone).SingleAsync(cancellationToken);
 
-        var business = new Business(userId, type, category, ToProfile(request, ownerPhone), time.GetUtcNow().UtcDateTime);
+        var business = new Business(
+            userId, society.SocietyId.Value, type, category, ToProfile(request, ownerPhone), time.GetUtcNow().UtcDateTime);
         db.Businesses.Add(business);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -128,9 +132,90 @@ public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety socie
         await files.DeleteAsync(photo.FileKey, cancellationToken);
     }
 
-    /// <summary>The owner's business in their own society (the tenancy filter applies).</summary>
+    /// <summary>
+    /// Starts delivering to a society, or changes its charges (null: the kitchen's own). Residents of
+    /// that society who asked for it are marked fulfilled and returned, so they can be told.
+    /// </summary>
+    public async Task<DeliveryAreaChange> SetDeliveryAreaAsync(
+        Guid userId, Guid societyId, DeliveryAreaRequest request, CancellationToken cancellationToken)
+    {
+        var business = await FindEditableAsync(userId, cancellationToken);
+        if (!await db.Societies.AnyAsync(s => s.Id == societyId && s.IsActive, cancellationToken))
+        {
+            throw new AppException(ErrorKind.NotFound, "This society is not on KBK yet.");
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var isNew = !business.DeliversTo(societyId);
+        var area = business.SetDeliveryArea(
+            societyId,
+            request.DeliveryCharge is { } charge ? Validate.Amount(charge, "Delivery charge", MaxAmount) : null,
+            request.MinOrderValue is { } min ? Validate.Amount(min, "Minimum order", MaxAmount) : null,
+            now);
+        if (isNew)
+        {
+            db.DeliveryAreas.Add(area);
+        }
+
+        var asked = await db.DeliveryRequests
+            .Where(r => r.BusinessId == business.Id && r.SocietyId == societyId && r.FulfilledAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (var r in asked)
+        {
+            r.Fulfil(now);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return new DeliveryAreaChange(
+            await ToResponseAsync(business, cancellationToken), isNew ? asked.Select(r => r.UserId).ToList() : []);
+    }
+
+    public async Task<OwnerBusinessResponse> RemoveDeliveryAreaAsync(Guid userId, Guid societyId, CancellationToken cancellationToken)
+    {
+        var business = await FindEditableAsync(userId, cancellationToken);
+        var area = business.DeliveryAreas.SingleOrDefault(a => a.SocietyId == societyId)
+            ?? throw new AppException(ErrorKind.NotFound, "Your kitchen does not deliver to this society.");
+        if (business.DeliveryAreas.Count == 1)
+        {
+            throw new AppException(ErrorKind.Validation, "Your kitchen needs at least one society to deliver to.");
+        }
+
+        business.RemoveDeliveryArea(societyId);
+        db.DeliveryAreas.Remove(area);
+        await db.SaveChangesAsync(cancellationToken);
+        return await ToResponseAsync(business, cancellationToken);
+    }
+
+    /// <summary>Residents' open requests for delivery, counted per society (who asked stays private).</summary>
+    public async Task<IReadOnlyList<DeliveryRequestSummary>> DeliveryRequestsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var business = await FindMineAsync(userId, cancellationToken)
+            ?? throw new AppException(ErrorKind.NotFound, "You have not registered a business yet.");
+        var open = await db.DeliveryRequests
+            .Where(r => r.BusinessId == business.Id && r.FulfilledAt == null)
+            .Select(r => new { r.SocietyId, r.CreatedAt })
+            .ToListAsync(cancellationToken);
+        var names = await SocietyNamesAsync(open.Select(r => r.SocietyId), cancellationToken);
+        return open
+            .GroupBy(r => r.SocietyId)
+            .Select(g => new DeliveryRequestSummary(g.Key, names.GetValueOrDefault(g.Key, ""), g.Count(), g.Max(r => r.CreatedAt)))
+            .OrderByDescending(r => r.Count)
+            .ThenBy(r => r.SocietyName)
+            .ToList();
+    }
+
+    /// <summary>The owner's business, wherever customers are; kitchens are not filtered by society.</summary>
     internal Task<Business?> FindMineAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.Businesses.Include(b => b.Photos).SingleOrDefaultAsync(b => b.OwnerUserId == userId, cancellationToken);
+        db.Businesses
+            .Include(b => b.Photos)
+            .Include(b => b.DeliveryAreas)
+            .SingleOrDefaultAsync(b => b.OwnerUserId == userId, cancellationToken);
+
+    private async Task<Dictionary<Guid, string>> SocietyNamesAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var list = ids.Distinct().ToList();
+        return await db.Societies.Where(s => list.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+    }
 
     internal async Task<Business> FindEditableAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -172,6 +257,7 @@ public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety socie
     {
         var type = await db.BusinessTypes.SingleAsync(t => t.Id == business.BusinessTypeId, cancellationToken);
         var category = await db.Categories.SingleAsync(c => c.Id == business.CategoryId, cancellationToken);
+        var names = await SocietyNamesAsync(business.DeliveryAreas.Select(a => a.SocietyId), cancellationToken);
 
         return new OwnerBusinessResponse(
             business.Id,
@@ -189,7 +275,18 @@ public sealed class OwnerBusinessService(IAppDbContext db, ICurrentSociety socie
             business.StatusNote,
             Settings(business),
             business.IsOpenAt(IndiaTime.TimeNow(time)),
-            business.Photos.OrderBy(p => p.SortOrder).Select(p => new PhotoResponse(p.Id, ImageUpload.Url(p.FileKey)!)).ToList());
+            business.Photos.OrderBy(p => p.SortOrder).Select(p => new PhotoResponse(p.Id, ImageUpload.Url(p.FileKey)!)).ToList(),
+            business.HomeSocietyId,
+            business.DeliveryAreas
+                .Select(a => new DeliveryAreaResponse(
+                    a.SocietyId,
+                    names.GetValueOrDefault(a.SocietyId, ""),
+                    a.SocietyId == business.HomeSocietyId,
+                    a.DeliveryCharge,
+                    a.MinOrderValue))
+                .OrderByDescending(a => a.IsHome)
+                .ThenBy(a => a.SocietyName, StringComparer.OrdinalIgnoreCase)
+                .ToList());
     }
 
     internal static BusinessSettingsResponse Settings(Business business) => new(
