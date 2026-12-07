@@ -58,7 +58,7 @@ public sealed class OwnerBusinessService(
         var business = await FindEditableAsync(userId, cancellationToken);
         if (request.BusinessTypeId != business.BusinessTypeId)
         {
-            throw new AppException(ErrorKind.Validation, "The kind of business cannot be changed. Please contact the TowerHaat team.");
+            throw new AppException(ErrorKind.Validation, "The kind of business cannot be changed. Please contact the KBK team.");
         }
 
         var category = await FindCategoryAsync(business.BusinessTypeId, request.CategoryId, cancellationToken);
@@ -241,7 +241,7 @@ public sealed class OwnerBusinessService(
             ?? throw new AppException(ErrorKind.NotFound, "You have not registered a business yet.");
 
         return business.Status == BusinessStatus.Deactivated
-            ? throw new AppException(ErrorKind.Forbidden, "Your business has been deactivated. Please contact the TowerHaat team.")
+            ? throw new AppException(ErrorKind.Forbidden, "Your business has been deactivated. Please contact the KBK team.")
             : business;
     }
 

@@ -1,5 +1,15 @@
 namespace TowerHaat.Application.Notifications;
 
+public enum PushResult
+{
+    Sent,
+
+    /// <summary>The push service says the device no longer exists (app uninstalled); delete it.</summary>
+    Gone,
+
+    Failed,
+}
+
 /// <summary>One notification for one phone; <see cref="Url"/> is the app screen to open when tapped.</summary>
 public sealed record AppPushMessage(string Token, string Title, string Body, string Url, string Tag);
 

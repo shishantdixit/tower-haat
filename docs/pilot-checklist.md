@@ -10,10 +10,10 @@ full MVP (M7) should include.
 - [ ] Production deployed, HTTPS works on `towerhaat.com`, `/api/health` says ok.
 - [ ] Both scheduled tasks run (Admin → Error log stays quiet; an unaccepted test order expires
       after 30 minutes).
-- [ ] Push keys set; "Turn on notifications" works on an Android phone.
+- [ ] App linked to Expo (`eas init`), FCM key uploaded; "Turn on notifications" works on an Android phone.
 - [ ] Ace Divino flat list uploaded.
 - [ ] Terms and privacy notice reviewed by a lawyer; operator name and contact email filled in
-      (`web/src/app/legal/legal.ts`).
+      (`mobile/src/lib/legal.ts`, then `npm run pages`).
 - [ ] A backup downloaded and stored safely.
 
 ## Bug bash: three phones
@@ -32,7 +32,7 @@ row needs an owner and a customer.
 | 6 | Cart and checkout: as soon as possible, later today, tomorrow; COD and UPI | | | |
 | 7 | Owner hears the new order: chime and banner with the app open, push with it closed | | | |
 | 8 | Accept, preparing, out for delivery, delivered: the customer's screen follows live | | | |
-| 9 | Customer gets a push for each step with the app closed (iPhone: installed app only) | | | |
+| 9 | Customer gets a push for each step with the app closed | | | |
 | 10 | UPI: "Pay with UPI app" opens GPay, PhonePe and Paytm with the amount; QR scans from another phone; UPI ID copies | | | |
 | 11 | "I've paid" → owner sees it → UPI received; also try "Not received" | | | |
 | 12 | COD: cash collected after delivery | | | |

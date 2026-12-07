@@ -385,3 +385,17 @@ export interface PrepSummary {
   ordersAwaitingAcceptance: number;
   items: PrepLine[];
 }
+
+export interface PilotStats {
+  activeBusinesses: number;
+  residents: number;
+  customersInPeriod: number;
+  days: { date: string; placed: number; delivered: number; rejected: number; expired: number; cancelled: number; disputed: number }[];
+  businesses: { name: string; orders: number; delivered: number; rejectedOrExpired: number; deliveredValue: number }[];
+}
+
+export interface BackupFile {
+  name: string;
+  sizeBytes: number;
+  createdAt: string;
+}

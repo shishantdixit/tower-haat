@@ -1,22 +1,23 @@
-# TowerHaat
+# KBK – Khana Banao Kamao
 
-Society ka apna bazaar — a platform for home businesses inside apartment societies: cloud kitchens, sellers, tuition and services. Starting with Ace Divino, Noida.
+Ghar ka khana, aapki society mein: an Android and iPhone app where residents of apartment societies order home-cooked food from kitchens that deliver to their society, and home cooks sell. Starting with Ace Divino, Noida. (The code still uses its first name, TowerHaat, inside.)
 
 ## Stack
 
-ASP.NET Core (.NET 10) · EF Core · SQL Server · Angular PWA · SignalR · Web Push
+API: ASP.NET Core (.NET 10) · EF Core · SQL Server · SignalR. App: Expo (React Native, TypeScript) for Android and iPhone, with Expo push notifications. Plan: [docs/kbk-mobile-plan.md](docs/kbk-mobile-plan.md).
 
 See `CLAUDE.md` for architecture, rules and milestones.
 
 ## Prerequisites
 
 - .NET SDK 10.0.100 or later (`global.json` pins the major version)
-- Node.js 24 LTS (or 22.22.3+)
+- Node.js 24 LTS, for the app in `mobile/`
 - SQL Server: LocalDB on Windows (installed with Visual Studio), or Docker anywhere else
 
 ## Deploying and the pilot
 
-- [docs/deploy-monsterasp.md](docs/deploy-monsterasp.md): one-time MonsterASP setup and the Deploy workflow
+- [docs/deploy-monsterasp.md](docs/deploy-monsterasp.md): one-time MonsterASP setup and the Deploy workflow (API)
+- [docs/kbk-app.md](docs/kbk-app.md): building the app, test installs, notifications, Play Store and App Store
 - [docs/pilot-checklist.md](docs/pilot-checklist.md): before launch, the three-phone bug bash, running the pilot
 - [docs/kitchen-onboarding.md](docs/kitchen-onboarding.md): a short guide for kitchen owners (Hinglish)
 
@@ -29,14 +30,14 @@ Set these per environment (MonsterASP app settings or environment variables), ne
 - `Auth__Otp__HashKey`: random, at least 32 characters
 - `Auth__AdminPhones__0`: your number
 - `Jobs__Key`: random, at least 32 characters. Create a MonsterASP scheduled task that every 5 minutes sends `POST https://towerhaat.com/api/jobs/expire-orders` with the header `X-Job-Key: <the key>`; it expires orders nobody accepted within 30 minutes and wakes the site if IIS unloaded it.
-- `Push__PublicKey` and `Push__PrivateKey`: VAPID keys for web push, generated once with `dotnet run --project src/TowerHaat.Api -- generate-vapid-keys`. Keep them stable: new keys make every phone subscribe again. `Push__Subject`: a `mailto:` contact.
+- `Push__Expo__AccessToken`: optional, only if "enhanced push security" is on in the Expo project.
 - `Storage__RootPath`: optional; folder for uploaded photos (default `App_Data/uploads` under the site). Include it in backups.
 
 ## Local setup
 
 ```bash
 dotnet tool restore                 # installs dotnet-ef
-cd web && npm ci && cd ..
+cd mobile && npm ci && cd ..
 ```
 
 ### Database
@@ -70,36 +71,25 @@ To make yourself a platform admin (society, tower and flat lists), add your numb
 dotnet user-secrets set "Auth:AdminPhones:0" "98765 43210" --project src/TowerHaat.Api
 ```
 
-Then open `/admin`: upload Ace Divino's flat list under Societies (`Tower,Flat` per line), and approve businesses under Business approvals.
+Then open the Admin tab in the app: upload Ace Divino's flat list under Societies (`Tower,Flat` per line), and approve kitchens under Approvals.
 
 ## Run
 
-Two terminals:
-
 ```bash
 dotnet run --project src/TowerHaat.Api        # API on http://localhost:5080
-cd web && npm start                           # app on http://localhost:4200, /api proxied to 5080
+cd mobile && npm start                        # Expo; open on a phone with a development build
 ```
 
-Open http://localhost:4200. The home screen shows "Server: ok" when the API is reachable.
-
-To try the production build served by the API itself (as on MonsterASP):
-
-```bash
-cd web && npm run build && cd ..              # writes into src/TowerHaat.Api/wwwroot
-dotnet run --project src/TowerHaat.Api        # app and API on http://localhost:5080
-```
-
-The service worker, and so web push and the "Turn on notifications" card, is only active in production builds. Development settings include a throwaway VAPID key pair.
+For a phone on the same Wi-Fi, start the app with `EXPO_PUBLIC_API_URL=http://<your PC's IP>:5080`. See [docs/kbk-app.md](docs/kbk-app.md) for test builds.
 
 ## Test
 
 ```bash
-dotnet test                                   # xUnit: tenancy, auth, profile, admin and API tests (SQLite in memory)
-cd web && npm test                            # Vitest
+dotnet test                                   # xUnit: tenancy, auth, ordering, delivery areas, API (SQLite in memory)
+cd mobile && npm run typecheck && npx expo lint && npm test
 ```
 
-CI (`.github/workflows/ci.yml`) runs both on every push, checks formatting, builds the Angular app, and fails if the EF model has changes without a migration.
+CI (`.github/workflows/ci.yml`) runs both on every push, bundles the app for Android and iOS, checks the public pages match the legal text, and fails if the EF model has changes without a migration.
 
 ## Adding a migration
 
@@ -113,7 +103,7 @@ dotnet ef migrations add <FeatureName> --project src/TowerHaat.Infrastructure --
 src/TowerHaat.Domain          entities and domain rules (no EF, no ASP.NET)
 src/TowerHaat.Application     use cases (Auth, Residents, Societies), DTOs, interfaces
 src/TowerHaat.Infrastructure  AppDbContext, tenancy filter, migrations, SMS sender
-src/TowerHaat.Api             minimal API endpoints; serves the Angular build from wwwroot
+src/TowerHaat.Api             minimal API endpoints, SignalR hub; wwwroot holds the public home, privacy and terms pages
 tests/TowerHaat.Tests         xUnit
-web/                          Angular PWA (customer, owner, admin lazy areas)
+mobile/                       KBK app (Expo Router screens in src/app, UI kit in src/ui)
 ```

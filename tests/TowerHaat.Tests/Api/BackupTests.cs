@@ -24,7 +24,7 @@ public sealed class BackupTests(TowerHaatFactory factory) : IClassFixture<TowerH
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         using var zip = new ZipArchive(await download.Content.ReadAsStreamAsync(_ct));
         Assert.Contains(zip.Entries, e => e.Name == "Orders.jsonl");
-        Assert.Contains(zip.Entries, e => e.Name == "PushSubscriptions.jsonl");
+        Assert.Contains(zip.Entries, e => e.Name == "AppDevices.jsonl");
 
         var societies = await ReadLinesAsync(zip, "Societies.jsonl");
         Assert.Contains(societies, l => l.Contains("\"Name\":\"Ace Divino\""));

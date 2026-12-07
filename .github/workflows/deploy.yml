@@ -32,20 +32,9 @@ jobs:
         with:
           global-json-file: global.json
 
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
       - name: Test
         run: |
           dotnet test --configuration Release
-          cd web && npm ci && npm test
-
-      - name: Build the app into wwwroot
-        working-directory: web
-        run: npm run build
 
       # No runtime for the normal build: it runs on any CPU, because MonsterASP runs sites as 32-bit
       # (x86) processes and a win-x64 build cannot load there. A self-contained build must pick one: x86.

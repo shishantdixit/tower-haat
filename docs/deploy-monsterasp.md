@@ -2,7 +2,7 @@
 
 Two sites on the same plan: **staging** (`staging.towerhaat.com`) to try every release first, and
 **production** (`towerhaat.com`). Each has its own SQL Server database. The app is one ASP.NET Core
-site that also serves the Angular app, so there is nothing else to host.
+site that also serves the public home page, privacy notice and terms the app stores link to. The app itself is installed from the stores (see `docs/kbk-app.md`).
 
 > MonsterASP's panel changes from time to time. Where a menu name below does not match, look for
 > the same thing under a similar name, or ask their support.
@@ -29,7 +29,6 @@ site that also serves the Angular app, so there is nothing else to host.
 6. Make the secrets. Run these on your computer from the repository folder:
 
    ```bash
-   dotnet run --project src/TowerHaat.Api -- generate-vapid-keys   # push keys, once per site
    openssl rand -base64 48                                          # run three times: JWT, OTP and job keys
    ```
 
@@ -48,19 +47,13 @@ site that also serves the Angular app, so there is nothing else to host.
        "AdminPhones": [ "<your mobile number>" ],
        "Otp": { "HashKey": "<random 2>", "ExposeCodeInResponse": false }
      },
-     "Jobs": { "Key": "<random 3>" },
-     "Push": {
-       "PublicKey": "<Push__PublicKey from generate-vapid-keys>",
-       "PrivateKey": "<Push__PrivateKey>",
-       "Subject": "mailto:support@towerhaat.com"
-     }
+     "Jobs": { "Key": "<random 3>" }
    }
    ```
 
    On **staging**, set `"ExposeCodeInResponse": true` while SMS is not live: the sign-in screen
    then shows the code. Production never shows it, whatever the setting.
 
-   Keep the push keys the same forever: new keys make every phone turn notifications on again.
 
 ### Web Deploy credentials in GitHub
 8. In the panel, enable **Web Deploy** for the site and download or view its publish settings.
@@ -107,7 +100,7 @@ the site's **Web Deploy publish profile** from the panel and save it next to `pu
 password and site address from it. (Without a profile, the first run writes
 `publish.<env>.local.cmd` to fill in by hand.) Both hold the password, are gitignored and must
 never be committed. Options: `/skip-tests`, and `/self-contained` if the site showed HTTP 500.31.
-Production asks you to type `yes` first. Needs the .NET SDK, Node.js and
+Production asks you to type `yes` first. Needs the .NET SDK and
 [Web Deploy](https://www.iis.net/downloads/microsoft/web-deploy) (`choco install webdeploy`).
 
 **If the site shows HTTP 500.30** (the app failed to start): open `App_Data/logs/startup-error.log`
@@ -120,12 +113,12 @@ FTP over the old ones (keep `App_Data` and the settings file), and start the sit
 
 ## 4. After the first production deploy
 
-1. Open `https://towerhaat.com`, sign in with your number (listed in `AdminPhones`): you are the
-   platform admin.
-2. **Admin → Societies → Ace Divino → Bulk upload**: paste the tower and flat list (`Tower,Flat`
-   per line).
-3. **Admin → Backups → Back up now**, then **Download**. Do this every week and keep the files
-   in Google Drive. They hold residents' data: keep them private.
+1. Open the KBK app (a test build pointing at this site, see `docs/kbk-app.md`) and sign in with
+   your number (listed in `AdminPhones`): you get the Admin tab.
+2. **Admin → Societies → Ace Divino → Bulk upload flats**: paste the tower and flat list
+   (`Tower,Flat` per line). Add more societies the same way.
+3. **Admin → Backups → Back up now**, then **Share** to save it to Google Drive. Do this every week.
+   They hold residents' data: keep them private.
 4. Also back up `App_Data/uploads` (business and menu photos) from the File Manager now and then.
 5. Check **Admin → Error log** after the first day.
 

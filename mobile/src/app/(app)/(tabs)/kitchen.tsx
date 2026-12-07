@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useMyKitchen } from '@/api/hooks';
 import { useDeliveryRequests, useOwnerOrders, useSetOpen } from '@/api/owner';
 import { errorMessage } from '@/api/client';
 import { NotificationsCard } from '@/components/notifications-card';
-import { Button, Callout, Card, Empty, Icon, KitchenArt, Pill, RoundButton, Row, Screen, Skeleton, Switch, Text, colors, radius, shadow, type IconName } from '@/ui';
+import { Tile, Tiles } from '@/components/tile';
+import { Button, Callout, Card, Empty, KitchenArt, RoundButton, Row, Screen, Skeleton, Switch, Text, colors, radius } from '@/ui';
 
 /** The kitchen owner's dashboard: open switch, today's orders, and everything to manage. */
 export default function KitchenTab() {
@@ -122,7 +123,7 @@ export default function KitchenTab() {
       {active ? <NotificationsCard what="new order alerts" /> : null}
 
       {k.status !== 'Deactivated' ? (
-        <View style={styles.tiles}>
+        <Tiles>
           {active && k.orderingEnabled ? <Tile icon="file-text" title="Orders" text="Accept and update" href="/owner/orders" /> : null}
           {active && k.orderingEnabled ? <Tile icon="package" title="Prep list" text="What to cook today" href="/owner/prep" /> : null}
           {k.orderingEnabled ? <Tile icon="list" title="Menu" text="Dishes and prices" href="/owner/menu" /> : null}
@@ -136,7 +137,7 @@ export default function KitchenTab() {
           <Tile icon="image" title="Photos" text={`${k.photos.length} added`} href="/owner/photos" />
           <Tile icon="clock" title="Hours and charges" text="When you deliver" href="/owner/settings" />
           <Tile icon="edit-2" title="Kitchen details" text="Name, UPI ID" href="/owner/details" />
-        </View>
+        </Tiles>
       ) : null}
     </Screen>
   );
@@ -155,20 +156,6 @@ function Stat({ value, label, alert }: { value: number; label: string; alert?: b
   );
 }
 
-function Tile({ icon, title, text, href, badge }: { icon: IconName; title: string; text: string; href: Href; badge?: string }) {
-  return (
-    <Pressable onPress={() => router.push(href)} style={({ pressed }) => [styles.tile, shadow.sm, pressed && { opacity: 0.8 }]}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Icon name={icon} size={24} color={colors.primary} />
-        {badge ? <Pill tone="primary">{badge}</Pill> : null}
-      </Row>
-      <Text weight="extrabold">{title}</Text>
-      <Text variant="tiny" muted>
-        {text}
-      </Text>
-    </Pressable>
-  );
-}
 
 const styles = StyleSheet.create({
   thumb: { width: 60, height: 60, borderRadius: 16, overflow: 'hidden' },
@@ -182,14 +169,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   statAlert: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: {
-    width: '48.5%',
-    gap: 6,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
 });

@@ -31,25 +31,6 @@ jobs:
       - name: Check migrations are up to date
         run: dotnet ef migrations has-pending-model-changes --project src/TowerHaat.Infrastructure --startup-project src/TowerHaat.Api --configuration Release --no-build
 
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm test
-      - run: npm run build
-
   mobile:
     runs-on: ubuntu-latest
     defaults:
@@ -68,5 +49,7 @@ jobs:
       - run: npm run typecheck
       - run: npx expo lint
       - run: npm test -- --ci
+      - name: Public pages match the app's legal text
+        run: node --no-warnings scripts/public-pages.mjs --check
       - name: Bundle for Android and iOS
         run: npx expo export --platform android --platform ios --output-dir /tmp/kbk-export

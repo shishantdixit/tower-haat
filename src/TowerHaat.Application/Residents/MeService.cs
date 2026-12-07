@@ -79,7 +79,7 @@ public sealed class MeService(IAppDbContext db, ISocietyScope scope, IAccessToke
 
         if (await db.Businesses.IgnoreQueryFilters([TenancyFilter.Name]).AnyAsync(b => b.OwnerUserId == userId, cancellationToken))
         {
-            throw new AppException(ErrorKind.Conflict, "You run a business on TowerHaat. Please ask the TowerHaat team to close it first.");
+            throw new AppException(ErrorKind.Conflict, "You run a kitchen on KBK. Please ask the KBK team to close it first.");
         }
 
         if (await db.Orders.AnyAsync(o => o.CustomerUserId == userId && OrderStatuses.Open.Contains(o.Status), cancellationToken))
@@ -94,7 +94,6 @@ public sealed class MeService(IAppDbContext db, ISocietyScope scope, IAccessToke
         }
 
         db.RefreshTokens.RemoveRange(await db.RefreshTokens.Where(t => t.UserId == userId).ToListAsync(cancellationToken));
-        db.PushSubscriptions.RemoveRange(await db.PushSubscriptions.Where(s => s.UserId == userId).ToListAsync(cancellationToken));
         db.AppDevices.RemoveRange(await db.AppDevices.Where(d => d.UserId == userId).ToListAsync(cancellationToken));
         db.OtpRequests.RemoveRange(await db.OtpRequests.Where(o => o.Phone == user.Phone).ToListAsync(cancellationToken));
 

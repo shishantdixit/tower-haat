@@ -1,8 +1,9 @@
 namespace TowerHaat.Application.Notifications;
 
 /// <summary>
-/// Something a user should hear about now: sent as web push to their devices and as a live event
-/// to any open app. Built completely when queued, so delivery needs no database or society scope.
+/// Something a user should hear about now: sent as a push to their phones and as a live event to an
+/// open app. <see cref="Url"/> is the app screen to open. Built completely when queued, so delivery
+/// needs no society scope.
 /// </summary>
 public sealed record UserNotification(
     Guid UserId,

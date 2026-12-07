@@ -105,10 +105,10 @@ public sealed class OrderNotifications(IAppDbContext db, INotificationQueue queu
     }
 
     private static UserNotification ToOwner(Order order, Guid ownerId, string title, string body, bool isNew) =>
-        new(ownerId, title, body, $"/owner/orders/{order.Id}", $"order-{order.Id}", Event(order, isNew));
+        new(ownerId, title, body, $"/owner/order/{order.Id}", $"order-{order.Id}", Event(order, isNew));
 
     private static UserNotification ToCustomer(Order order, string title, string body) =>
-        new(order.CustomerUserId, title, body, $"/customer/orders/{order.Id}", $"order-{order.Id}", Event(order, isNew: false));
+        new(order.CustomerUserId, title, body, $"/order/{order.Id}", $"order-{order.Id}", Event(order, isNew: false));
 
     private static OrderChangedEvent Event(Order order, bool isNew) =>
         new(order.Id, order.BusinessId, order.Status.ToString(), order.Payment.Status.ToString(), isNew);

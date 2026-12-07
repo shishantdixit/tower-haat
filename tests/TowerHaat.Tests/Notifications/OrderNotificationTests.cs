@@ -33,7 +33,7 @@ public sealed class OrderNotificationTests : IDisposable
         Assert.Equal(k.OwnerId, alert.UserId);
         Assert.Equal("New order #1 · ₹320", alert.Title);
         Assert.Equal("2 × Veg thali, 1 × Aloo paratha for A-102. Accept within 30 minutes.", alert.Body);
-        Assert.Equal($"/owner/orders/{order.Id}", alert.Url);
+        Assert.Equal($"/owner/order/{order.Id}", alert.Url);
         Assert.True(alert.Event!.IsNewOrder);
         Assert.DoesNotContain("+91", alert.Body);
     }
@@ -64,7 +64,7 @@ public sealed class OrderNotificationTests : IDisposable
         Assert.Equal(
             ["Asha's Kitchen accepted order #1", "Order #1 is being prepared", "Order #1 is on the way", "Order #1 delivered"],
             _h.Notifications.Items.Where(n => n.UserId == customer).Select(n => n.Title));
-        Assert.All(_h.Notifications.Items.Where(n => n.UserId == customer), n => Assert.Equal($"/customer/orders/{order.Id}", n.Url));
+        Assert.All(_h.Notifications.Items.Where(n => n.UserId == customer), n => Assert.Equal($"/order/{order.Id}", n.Url));
     }
 
     [Fact]

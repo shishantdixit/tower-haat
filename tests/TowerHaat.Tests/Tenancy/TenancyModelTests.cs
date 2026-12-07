@@ -26,7 +26,6 @@ public sealed class TenancyModelTests : IDisposable
         typeof(RefreshToken),
         typeof(BusinessType),
         typeof(Category),
-        typeof(PushSubscription),
         typeof(AppDevice),
         typeof(Business),
         typeof(BusinessPhoto),

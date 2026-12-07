@@ -107,8 +107,7 @@ public sealed class BusinessHarness : IDisposable
             new DirectoryService(db, society, Time),
             new OrderService(db, society, views, notifications, Time),
             new OwnerOrderService(db, views, notifications, Time),
-            views,
-            new PushSubscriptionService(db, Time));
+            views);
     }
 
     public sealed record Services(
@@ -120,6 +119,5 @@ public sealed class BusinessHarness : IDisposable
         DirectoryService Directory,
         OrderService Orders,
         OwnerOrderService OwnerOrders,
-        OrderViews Views,
-        PushSubscriptionService Push);
+        OrderViews Views);
 }

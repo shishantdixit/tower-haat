@@ -97,7 +97,7 @@ public sealed class AuthService(
         if (user.IsBlocked)
         {
             await db.SaveChangesAsync(cancellationToken);
-            throw new AppException(ErrorKind.Forbidden, "This account is blocked. Please contact the TowerHaat team.");
+            throw new AppException(ErrorKind.Forbidden, "This account is blocked. Please contact the KBK team.");
         }
 
         if (!user.IsPlatformAdmin && _options.AdminPhones.Contains(phone))

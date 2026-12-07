@@ -106,36 +106,6 @@ public sealed class CapturingNotificationQueue : INotificationQueue
     }
 }
 
-public sealed class CapturingPushSender : IPushSender
-{
-    private readonly List<(PushTarget Target, string Payload)> _sent = [];
-
-    public HashSet<string> GoneEndpoints { get; } = [];
-
-    public bool IsConfigured => true;
-
-    public IReadOnlyList<(PushTarget Target, string Payload)> Sent
-    {
-        get
-        {
-            lock (_sent)
-            {
-                return _sent.ToList();
-            }
-        }
-    }
-
-    public Task<PushResult> SendAsync(PushTarget target, string payloadJson, string? topic, CancellationToken cancellationToken)
-    {
-        lock (_sent)
-        {
-            _sent.Add((target, payloadJson));
-        }
-
-        return Task.FromResult(GoneEndpoints.Contains(target.Endpoint) ? PushResult.Gone : PushResult.Sent);
-    }
-}
-
 public sealed class CapturingAppPushSender : IAppPushSender
 {
     private readonly List<AppPushMessage> _sent = [];

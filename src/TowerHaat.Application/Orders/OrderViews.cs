@@ -134,7 +134,7 @@ public sealed class OrderViews(IAppDbContext db, OrderNotifications notification
     {
         var payment = order.Payment;
         var upi = order.IsUpiPayable && upiId is not null
-            ? new UpiPaymentResponse(upiId, businessName, order.Total, UpiLink.Build(upiId, businessName, order.Total, $"TowerHaat order #{order.OrderNo}"))
+            ? new UpiPaymentResponse(upiId, businessName, order.Total, UpiLink.Build(upiId, businessName, order.Total, $"KBK order #{order.OrderNo}"))
             : null;
 
         return new PaymentResponse(payment.Status, payment.Utr, payment.MarkedPaidAt, payment.SettledAt, payment.RefundedAt, payment.Note, upi);

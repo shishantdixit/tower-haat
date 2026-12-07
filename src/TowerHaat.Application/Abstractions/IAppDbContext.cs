@@ -47,8 +47,6 @@ public interface IAppDbContext
 
     DbSet<Payment> Payments { get; }
 
-    DbSet<PushSubscription> PushSubscriptions { get; }
-
     DbSet<AppDevice> AppDevices { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

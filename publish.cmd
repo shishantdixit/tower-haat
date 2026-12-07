@@ -1,10 +1,10 @@
 @echo off
-rem Builds TowerHaat and deploys it to MonsterASP with Web Deploy, like the GitHub "Deploy" workflow.
+rem Builds the KBK API and deploys it to MonsterASP with Web Deploy, like the GitHub "Deploy" workflow.
 rem
 rem   publish.cmd [staging^|production] [/self-contained] [/skip-tests]
 rem
 rem Credentials come from publish.staging.local.cmd or publish.production.local.cmd next to this
-rem file (gitignored; the first run writes a template). Needs the .NET SDK, Node.js and Web Deploy
+rem file (gitignored; the first run writes a template). Needs the .NET SDK and Web Deploy
 rem (https://www.iis.net/downloads/microsoft/web-deploy, or: choco install webdeploy).
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0"
@@ -105,19 +105,10 @@ echo === Deploying to %TARGET% (%SITE_URL%) ===
 
 if defined SKIP_TESTS goto build
 echo.
-echo === Backend tests ===
+echo === Tests ===
 call dotnet test --configuration Release || goto failed
 
 :build
-echo.
-echo === Frontend: install, test, build into wwwroot ===
-pushd web
-call npm ci || (popd & goto failed)
-if not defined SKIP_TESTS (
-  call npm test || (popd & goto failed)
-)
-call npm run build || (popd & goto failed)
-popd
 
 echo.
 echo === dotnet publish (%ENV_NAME%, self-contained %SELF_CONTAINED%) ===

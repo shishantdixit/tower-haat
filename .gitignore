@@ -16,8 +16,7 @@ appsettings.Staging.json
 *.pfx
 secrets.json
 
-# Node / Angular
-src/TowerHaat.Api/wwwroot/
+# Node
 App_Data/
 node_modules/
 dist/

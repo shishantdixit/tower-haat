@@ -29,8 +29,6 @@ public sealed class TowerHaatFactory : WebApplicationFactory<Program>
 
     public InMemoryFileStorage Files { get; } = new();
 
-    public CapturingPushSender Push { get; } = new();
-
     public CapturingAppPushSender AppPush { get; } = new();
 
     public HttpClient CreateHttpsClient() =>
@@ -60,8 +58,6 @@ public sealed class TowerHaatFactory : WebApplicationFactory<Program>
             services.AddSingleton<ISmsSender>(Sms);
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IFileStorage>(Files);
-            services.RemoveAll<IPushSender>();
-            services.AddSingleton<IPushSender>(Push);
             services.RemoveAll<IAppPushSender>();
             services.AddSingleton<IAppPushSender>(AppPush);
         });

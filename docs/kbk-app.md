@@ -1,0 +1,94 @@
+# The KBK app: building, testing and releasing
+
+The app lives in `mobile/` (Expo, React Native, TypeScript). It talks to the API at
+`https://kbk-haat.runasp.net` unless a build sets `EXPO_PUBLIC_API_URL`.
+
+## One-time setup (on your Windows PC)
+
+1. Install [Node.js 24](https://nodejs.org) and Git.
+2. Create a free account at [expo.dev](https://expo.dev).
+3. In the `mobile` folder:
+
+   ```
+   npm ci
+   npx eas-cli@latest login
+   npx eas-cli@latest init
+   ```
+
+   `init` links the app to an Expo project and writes its id into `app.json`
+   (`extra.eas.projectId`). Commit that change: notifications need it.
+
+## Try it on your phone (Android test build)
+
+```
+npx eas-cli@latest build --profile preview --platform android
+```
+
+The build runs in Expo's cloud (about 15 minutes) and ends with a link and a QR code. Open the
+link on the Android phone and install the APK; Android asks once to allow installing from the
+browser. Share the same link with the kitchens and friends who test with you.
+
+Until SMS is set up, the API only shows sign-in codes outside Production: point a test build at the
+staging site (`EXPO_PUBLIC_API_URL` in `eas.json`), or test with the site in staging mode.
+
+## Notifications
+
+- **Android** needs Firebase Cloud Messaging: create a Firebase project, add an Android app with
+  package `com.kbk.khanabanaokamao`, create a service account key (FCM V1), and upload it with
+  `npx eas-cli@latest credentials` → Android → Push Notifications. See Expo's guide
+  "Obtain Google Service Account Keys using FCM V1".
+- **iPhone** needs the Apple developer account; EAS creates the push key when you build for iOS.
+- Optional: turn on "enhanced push security" in the Expo project and put its access token in the
+  server settings as `Push:Expo:AccessToken`.
+
+The API sends every notification through Expo's push service; nothing else to configure on the server.
+
+## iPhone (TestFlight and the App Store)
+
+1. Join the [Apple Developer Program](https://developer.apple.com/programs/) (USD 99 a year).
+2. `npx eas-cli@latest build --profile production --platform ios`: EAS asks for your Apple ID and
+   creates the certificates. No Mac needed.
+3. `npx eas-cli@latest submit --platform ios` uploads it to App Store Connect. Add testers in
+   TestFlight; when ready, fill in the listing and send it for review.
+
+## Google Play
+
+1. Create a [Google Play developer account](https://play.google.com/console) (USD 25 once).
+2. `npx eas-cli@latest build --profile production --platform android` makes the AAB.
+3. Create the app in Play Console, upload the first AAB by hand (internal testing track), then
+   later ones with `npx eas-cli@latest submit --platform android`.
+
+## Store listing
+
+- **Name:** KBK – Khana Banao Kamao
+- **Short description:** Home-cooked food from kitchens in your society. Or cook at home and earn.
+- **Privacy policy:** `https://kbk-haat.runasp.net/privacy`
+- **Terms:** `https://kbk-haat.runasp.net/terms`
+- **Contact:** the email in `mobile/src/lib/legal.ts`
+- **Screenshots:** take them on a phone with real kitchens: home, a kitchen page, checkout, order
+  tracking, and the kitchen dashboard.
+- **Data safety / privacy labels:** phone number, name and address (flat) for orders; no payments
+  data (customers pay the kitchen in their own UPI app); no ads, no tracking.
+
+The legal text lives in `mobile/src/lib/legal.ts`. After changing it, run `npm run pages` in
+`mobile/` to update the public pages the API serves, and commit both. CI fails if they differ.
+
+## Releasing an update
+
+- **Only app screens or logic changed:** build again with the production profile and submit; or
+  ship over the air with `npx eas-cli@latest update` (no store review, reaches phones on next
+  launch). Native changes (new permissions or libraries) always need a new build.
+- **The API changed:** deploy it first (`publish.cmd` or the Deploy workflow). Keep API changes
+  additive so older app versions keep working until people update.
+
+## Developing
+
+```
+cd mobile
+npm start          # then scan the QR code with a development build, or press w for a browser preview
+npm run typecheck
+npx expo lint
+npm test
+```
+
+The browser preview is only for development; KBK ships as an Android and iPhone app.

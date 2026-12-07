@@ -22,15 +22,9 @@ public sealed class ProductionHostingTests(TowerHaatFactory factory) : IClassFix
 
     [Theory]
     [InlineData("/index.html", "no-cache")]
-    [InlineData("/ngsw-worker.js", "no-cache")]
-    [InlineData("/ngsw.json", "no-cache")]
-    [InlineData("/manifest.webmanifest", "no-cache")]
-    [InlineData("/main-JPRHA27N.js", "public, max-age=31536000, immutable")]
-    [InlineData("/chunk-BDZSi8mb.js", "public, max-age=31536000, immutable")]
-    [InlineData("/styles-TFXOPEMF.css", "public, max-age=31536000, immutable")]
-    [InlineData("/icons/icon-192x192.png", "public, max-age=86400")]
-    [InlineData("/favicon.ico", "public, max-age=86400")]
-    public void Angular_build_is_cached_so_new_versions_reach_phones(string path, string expected)
+    [InlineData("/privacy.html", "no-cache")]
+    [InlineData("/kbk-icon.png", "public, max-age=86400")]
+    public void Public_pages_are_always_checked_and_the_icon_is_kept_a_day(string path, string expected)
     {
         Assert.Equal(expected, TowerHaat.Api.Hosting.StaticFileCaching.For(path));
     }

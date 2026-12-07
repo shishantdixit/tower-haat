@@ -27,8 +27,8 @@ public sealed class AccountDeletionTests : IDisposable
     public async Task Deleting_removes_the_profile_sessions_and_devices_and_frees_the_phone()
     {
         var userId = await SignedUpAsync();
-        await new PushSubscriptionService(_auth.Request().Db, _auth.Time).SubscribeAsync(
-            userId, new SubscribeRequest("https://push.example.com/1", "k", "a"), _ct);
+        await new AppDeviceService(_auth.Request().Db, _auth.Time).RegisterAsync(
+            userId, new RegisterDeviceRequest("ExponentPushToken[deleted-phone]", "android"), _ct);
 
         await _auth.Request(Society.AceDivinoId).Me.DeleteAccountAsync(userId, _ct);
 
@@ -39,7 +39,7 @@ public sealed class AccountDeletionTests : IDisposable
         Assert.StartsWith("#", user.Phone);
         Assert.Equal(0, await db.ResidentProfiles.IgnoreQueryFilters().CountAsync(_ct));
         Assert.Equal(0, await db.RefreshTokens.CountAsync(_ct));
-        Assert.Equal(0, await db.PushSubscriptions.CountAsync(_ct));
+        Assert.Equal(0, await db.AppDevices.CountAsync(_ct));
         Assert.Equal(0, await db.OtpRequests.CountAsync(_ct));
 
         // The same phone can sign up again, as a new person.
