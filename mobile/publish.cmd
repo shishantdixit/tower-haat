@@ -107,11 +107,12 @@ if not defined JAVA_HOME (
 
 echo.
 echo === Making the Android project
+rem Set before prebuild: app.config.js allows plain http when the API address uses it.
+set "EXPO_PUBLIC_API_URL=%API_URL%"
 call npx expo prebuild --platform android --clean --no-install || exit /b 1
 
 echo.
 echo === Building the APK for %API_URL% ^(10 to 20 minutes the first time^)
-set "EXPO_PUBLIC_API_URL=%API_URL%"
 set "NODE_ENV=production"
 pushd android
 call gradlew.bat assembleRelease

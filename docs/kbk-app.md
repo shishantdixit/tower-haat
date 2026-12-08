@@ -105,6 +105,25 @@ Kitchens share `https://<site>/k/<kitchen id>` on WhatsApp. Without the app it s
 
 As environment variables: `AppLinks__AndroidSha256Fingerprints__0`, `AppLinks__AppleTeamId`, and so on. Check `https://<site>/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` afterwards. The app's `app.json` lists the host `kbk-haat.runasp.net`; change it there too when the custom domain arrives, and build again.
 
+## Local IIS for development
+
+`publish-iis.cmd` (repo root, run as administrator) runs the API on this PC's IIS so phones on the
+same Wi-Fi can use it:
+
+1. Turn on IIS, install the .NET 10 Hosting Bundle, the .NET SDK and SQL Server Express.
+2. Run `publish-iis.cmd`. The first run writes `iis.local.cmd` (gitignored) with the defaults:
+   site `KBK-Dev` in `C:\inetpub\kbk-dev` on port 5090, database `TowerHaatDev` on `.\SQLEXPRESS`,
+   and `ADMIN_PHONE` (your number, to become admin). Edit it and run again to change them.
+3. It tests, publishes as Development (sign-in codes shown in the app), puts the connection string
+   and admin phone into the site's `web.config`, creates the app pool and site, gives the app pool
+   access to `App_Data` and to SQL Server (`sqlcmd`), opens the port in the firewall for private
+   networks, waits for `/api/health` (the first start creates the database) and prints the PC's
+   addresses.
+4. Build the app for it: `mobile\publish.cmd /local /api http://<PC address>:5090`. A build whose
+   API address is `http://` allows plain http (`mobile/app.config.js`); store builds stay https-only.
+
+Run it again after pulling changes; photos and logs in `App_Data` are kept.
+
 ## Developing
 
 ```

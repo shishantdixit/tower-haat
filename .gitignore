@@ -35,5 +35,6 @@ Thumbs.db
 *.PublishSettings
 *.publishsettings
 publish/
+publish-iis/
 *.PublishSettings.xml
 *.PublishSettings.txt
