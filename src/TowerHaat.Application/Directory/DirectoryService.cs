@@ -171,6 +171,47 @@ public sealed class DirectoryService(IAppDbContext db, ICurrentSociety society, 
                 .ToList());
     }
 
+    /// <summary>An active kitchen for its public link; needs no sign-in or society.</summary>
+    public async Task<PublicKitchen> GetPublicAsync(Guid businessId, CancellationToken cancellationToken)
+    {
+        var business = await db.Businesses
+            .Include(b => b.Photos)
+            .Include(b => b.DeliveryAreas)
+            .SingleOrDefaultAsync(b => b.Id == businessId && b.Status == BusinessStatus.Active, cancellationToken)
+            ?? throw new AppException(ErrorKind.NotFound, "This kitchen is not available.");
+        var type = await db.BusinessTypes.SingleAsync(t => t.Id == business.BusinessTypeId, cancellationToken);
+        var category = await db.Categories.SingleAsync(c => c.Id == business.CategoryId, cancellationToken);
+        var items = type.OrderingEnabled
+            ? await db.CatalogItems.Where(i => i.BusinessId == business.Id && !i.IsHidden).ToListAsync(cancellationToken)
+            : [];
+        var sold = await SoldToday.ForBusinessAsync(db, business.Id, time, cancellationToken);
+        var areaIds = business.DeliveryAreas.Select(a => a.SocietyId).Append(business.HomeSocietyId).ToList();
+        var societies = await db.Societies.Where(s => areaIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var settings = OwnerBusinessService.Settings(business);
+
+        return new PublicKitchen(
+            business.Id,
+            business.Name,
+            business.Description,
+            category.Name,
+            societies.GetValueOrDefault(business.HomeSocietyId, string.Empty),
+            business.DeliveryAreas.Select(a => societies.GetValueOrDefault(a.SocietyId, string.Empty)).Order(StringComparer.OrdinalIgnoreCase).ToList(),
+            type.OrderingEnabled,
+            business.IsOpenAt(IndiaTime.TimeNow(time)),
+            settings.OpensAt,
+            settings.ClosesAt,
+            business.FssaiNumber,
+            business.Photos.OrderBy(p => p.SortOrder).Select(p => ImageUpload.Url(p.FileKey)!).ToList(),
+            items
+                .OrderBy(i => i.SortOrder).ThenBy(i => i.Name)
+                .Select(i =>
+                {
+                    var soldToday = sold.GetValueOrDefault(i.Id);
+                    return new MenuItem(i.Id, i.Name, i.Description, i.Price, i.IsVeg, ImageUpload.Url(i.PhotoKey), i.IsSoldOut(soldToday), i.RemainingToday(soldToday));
+                })
+                .ToList());
+    }
+
     /// <summary>
     /// A resident asks a kitchen to deliver to their society. Asking again changes nothing; a resident
     /// who moved society asks for the new one.

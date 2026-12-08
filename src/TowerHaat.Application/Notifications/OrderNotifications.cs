@@ -41,27 +41,27 @@ public sealed class OrderNotifications(IAppDbContext db, INotificationQueue queu
         switch (order.Status)
         {
             case OrderStatus.Accepted:
-                queue.Enqueue(ToCustomer(order, $"{owner.Name} accepted order #{no}",
-                    order.IsUpiPayable ? $"Pay {Rupees(order.Total)} by UPI now, or when it arrives." : "We'll tell you when it is on the way."));
+                NotifyCustomer(order, $"{owner.Name} accepted order #{no}",
+                    order.IsUpiPayable ? $"Pay {Rupees(order.Total)} by UPI now, or when it arrives." : "We'll tell you when it is on the way.");
                 break;
             case OrderStatus.Preparing:
-                queue.Enqueue(ToCustomer(order, $"Order #{no} is being prepared", $"{owner.Name} has started on it."));
+                NotifyCustomer(order, $"Order #{no} is being prepared", $"{owner.Name} has started on it.");
                 break;
             case OrderStatus.OutForDelivery:
-                queue.Enqueue(ToCustomer(order, $"Order #{no} is on the way", $"From {owner.Name} to {order.Tower}-{order.Flat}."));
+                NotifyCustomer(order, $"Order #{no} is on the way", $"From {owner.Name} to {order.Tower}-{order.Flat}.");
                 break;
             case OrderStatus.Delivered:
-                queue.Enqueue(ToCustomer(order, $"Order #{no} delivered", "Enjoy!"));
+                NotifyCustomer(order, $"Order #{no} delivered", "Enjoy!");
                 break;
             case OrderStatus.Rejected:
-                queue.Enqueue(ToCustomer(order, $"{owner.Name} could not take order #{no}", reason ?? "Please try again later."));
+                NotifyCustomer(order, $"{owner.Name} could not take order #{no}", reason ?? "Please try again later.");
                 break;
             case OrderStatus.CancelledByOwner:
-                queue.Enqueue(ToCustomer(order, $"{owner.Name} cancelled order #{no}", reason ?? string.Empty));
+                NotifyCustomer(order, $"{owner.Name} cancelled order #{no}", reason ?? string.Empty);
                 break;
             case OrderStatus.Expired:
-                queue.Enqueue(ToCustomer(order, $"Order #{no} was not accepted",
-                    $"{owner.Name} did not respond within 30 minutes, so it was cancelled. Nothing to pay."));
+                NotifyCustomer(order, $"Order #{no} was not accepted",
+                    $"{owner.Name} did not respond within 30 minutes, so it was cancelled. Nothing to pay.");
                 queue.Enqueue(ToOwner(order, owner.Id, $"Order #{no} expired", "It was not accepted within 30 minutes.", isNew: false));
                 break;
             case OrderStatus.CancelledByCustomer:
@@ -83,14 +83,14 @@ public sealed class OrderNotifications(IAppDbContext db, INotificationQueue queu
                     $"Order #{no}. Check your UPI app and confirm.", isNew: false));
                 break;
             case PaymentStatus.Disputed:
-                queue.Enqueue(ToCustomer(order, $"{owner.Name} has not received your payment",
-                    order.Payment.Note ?? $"Order #{no}. Please check your UPI app and try again."));
+                NotifyCustomer(order, $"{owner.Name} has not received your payment",
+                    order.Payment.Note ?? $"Order #{no}. Please check your UPI app and try again.");
                 break;
             case PaymentStatus.Confirmed:
-                queue.Enqueue(ToCustomer(order, $"Payment received for order #{no}", $"{owner.Name} confirmed {Rupees(order.Total)}."));
+                NotifyCustomer(order, $"Payment received for order #{no}", $"{owner.Name} confirmed {Rupees(order.Total)}.");
                 break;
             case PaymentStatus.Refunded:
-                queue.Enqueue(ToCustomer(order, $"Order #{no} refunded", $"{owner.Name} says they returned {Rupees(order.Total)}."));
+                NotifyCustomer(order, $"Order #{no} refunded", $"{owner.Name} says they returned {Rupees(order.Total)}.");
                 break;
         }
     }
@@ -107,8 +107,14 @@ public sealed class OrderNotifications(IAppDbContext db, INotificationQueue queu
     private static UserNotification ToOwner(Order order, Guid ownerId, string title, string body, bool isNew) =>
         new(ownerId, title, body, $"/owner/order/{order.Id}", $"order-{order.Id}", Event(order, isNew));
 
-    private static UserNotification ToCustomer(Order order, string title, string body) =>
-        new(order.CustomerUserId, title, body, $"/order/{order.Id}", $"order-{order.Id}", Event(order, isNew: false));
+    /// <summary>Orders the owner entered have no customer account, so nobody to notify.</summary>
+    private void NotifyCustomer(Order order, string title, string body)
+    {
+        if (order.CustomerUserId is { } customer)
+        {
+            queue.Enqueue(new(customer, title, body, $"/order/{order.Id}", $"order-{order.Id}", Event(order, isNew: false)));
+        }
+    }
 
     private static OrderChangedEvent Event(Order order, bool isNew) =>
         new(order.Id, order.BusinessId, order.Status.ToString(), order.Payment.Status.ToString(), isNew);

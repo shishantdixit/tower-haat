@@ -122,3 +122,9 @@ export async function deleteAccount(): Promise<void> {
 export function needsSignup(user: Me | null): boolean {
   return !!user && !user.profile && !user.isPlatformAdmin;
 }
+
+/** Where to go after signing in, e.g. the kitchen whose link was opened from WhatsApp. */
+export const useReturnTo = create<{ path: string | null; set: (path: string | null) => void }>((set) => ({
+  path: null,
+  set: (path) => set({ path }),
+}));

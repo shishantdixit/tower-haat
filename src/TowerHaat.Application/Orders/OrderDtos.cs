@@ -18,6 +18,20 @@ public sealed record PlaceOrderRequest(
 
 public sealed record OrderLineRequest(Guid ItemId, int Quantity);
 
+/// <summary>An order the owner took on WhatsApp, a call or in person (phone optional; delivery charge optional).</summary>
+public sealed record EnterOrderRequest(
+    string CustomerName,
+    string? CustomerPhone,
+    Guid SocietyId,
+    string Tower,
+    string Flat,
+    IReadOnlyList<OrderLineRequest>? Items,
+    string? Note,
+    PaymentMethod PaymentMethod,
+    OrderSource Source,
+    decimal? DeliveryCharge,
+    Guid IdempotencyKey);
+
 public sealed record ReasonRequest(string? Reason);
 
 public sealed record OrderLineResponse(string Name, decimal Price, int Quantity, bool? IsVeg, decimal LineTotal);
@@ -47,7 +61,8 @@ public sealed record OrderResponse(
     decimal Total,
     PaymentMethod PaymentMethod,
     PaymentResponse Payment,
-    IReadOnlyList<OrderStepResponse> History);
+    IReadOnlyList<OrderStepResponse> History,
+    OrderSource Source);
 
 public sealed record OrderSummaryResponse(
     Guid Id,
@@ -65,7 +80,8 @@ public sealed record OrderSummaryResponse(
     string ItemsText,
     decimal Total,
     PaymentMethod PaymentMethod,
-    PaymentStatus PaymentStatus);
+    PaymentStatus PaymentStatus,
+    OrderSource Source);
 
 /// <summary>Tabs of the owner's dashboard (B-05).</summary>
 public enum OwnerOrderTab

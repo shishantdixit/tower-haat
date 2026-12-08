@@ -33,6 +33,9 @@ internal static class OrderEndpoints
         owner.MapGet("/orders", async (OwnerOrderTab? tab, ClaimsPrincipal user, OwnerOrderService orders, CancellationToken ct) =>
             TypedResults.Ok(await orders.ListAsync(user.GetUserId(), tab ?? OwnerOrderTab.New, ct)));
 
+        owner.MapPost("/orders", async (EnterOrderRequest request, ClaimsPrincipal user, OwnerOrderService orders, CancellationToken ct) =>
+            TypedResults.Ok(await orders.EnterAsync(user.GetUserId(), request, ct)));
+
         owner.MapGet("/orders/{orderId:guid}", async (Guid orderId, ClaimsPrincipal user, OwnerOrderService orders, CancellationToken ct) =>
             TypedResults.Ok(await orders.GetAsync(user.GetUserId(), orderId, ct)));
 

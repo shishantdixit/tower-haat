@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/client';
-import { requestOtp, verifyOtp } from '@/auth/session';
+import { needsSignup, requestOtp, useReturnTo, verifyOtp } from '@/auth/session';
 import { Brand, Button, Callout, Field, Icon, Row, Text, colors, fonts } from '@/ui';
 
 /** C-01: mobile number, then the 6-digit code. */
@@ -62,8 +62,14 @@ export default function Login() {
 
   const verify = (value = code) =>
     run(async () => {
-      await verifyOtp(digits, value);
-      router.replace('/');
+      const user = await verifyOtp(digits, value);
+      const back = useReturnTo.getState().path;
+      if (back && !needsSignup(user)) {
+        useReturnTo.getState().set(null);
+        router.replace(back as Href);
+      } else {
+        router.replace('/');
+      }
     });
 
   return (

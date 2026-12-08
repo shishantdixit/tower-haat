@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { api, errorMessage } from '@/api/client';
 import type { SaveProfileRequest, Society, Tower } from '@/api/types';
-import { saveProfile, useSession } from '@/auth/session';
+import { saveProfile, useReturnTo, useSession } from '@/auth/session';
 import { Button, Callout, Card, Check, Field, Picker, Row, Text, colors } from '@/ui';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 
 /** Mirrors the API's checks so mistakes show without a round trip. */
 export function validateProfile(request: SaveProfileRequest, isEdit: boolean): string | null {
@@ -80,7 +80,9 @@ export function ProfileForm({ mode, onSaved }: { mode: 'signup' | 'edit'; onSave
         setSaved(true);
         onSaved?.();
       } else {
-        router.replace('/');
+        const back = useReturnTo.getState().path;
+        useReturnTo.getState().set(null);
+        router.replace((back ?? '/') as Href);
       }
     } catch (e) {
       setError(errorMessage(e));

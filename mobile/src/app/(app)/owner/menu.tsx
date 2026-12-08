@@ -30,14 +30,20 @@ export default function Menu() {
         <Empty
           icon="list"
           title="Add your first dish"
-          text="A clear name, price and photo help neighbours decide quickly."
-          action={<Button title="Add dish" onPress={() => router.push('/owner/item/new')} />}
+          text="Paste the menu you post on WhatsApp, or add dishes one by one."
+          action={
+            <View style={{ gap: 10 }}>
+              <Button title="Paste menu from WhatsApp" icon="clipboard" onPress={() => router.push('/owner/menu-import')} />
+              <Button title="Add one dish" kind="plain" onPress={() => router.push('/owner/item/new')} />
+            </View>
+          }
         />
       ) : (
         <>
           <Text variant="small" muted>
             Switch a dish off when it is not available today. Tap a dish to edit it.
           </Text>
+          <Button title="Paste more dishes from WhatsApp" icon="clipboard" kind="plain" size="small" onPress={() => router.push('/owner/menu-import')} />
           {list.map((item) => {
             const off = item.isHidden || !item.isAvailableToday;
             return (

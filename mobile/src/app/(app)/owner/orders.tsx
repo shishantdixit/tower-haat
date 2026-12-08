@@ -25,7 +25,7 @@ export default function OwnerOrders() {
     <Screen
       title="Orders"
       back
-      right={<Button title="Prep list" icon="package" kind="plain" size="small" onPress={() => router.push('/owner/prep')} />}
+      right={<Button title="Add order" icon="plus" size="small" onPress={() => router.push('/owner/new-order')} />}
       refreshing={orders.isRefetching}
       onRefresh={() => void orders.refetch()}
     >
@@ -39,6 +39,8 @@ export default function OwnerOrders() {
           />
         ))}
       </ScrollView>
+
+      <Button title="Prep list: what to cook today" icon="package" kind="plain" size="small" onPress={() => router.push('/owner/prep')} />
 
       {orders.isPending ? (
         <Skeleton height={140} />
@@ -67,6 +69,9 @@ export default function OwnerOrders() {
             <Text style={{ marginVertical: 8 }}>{o.itemsText}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Pill>{paymentLabel(o.paymentMethod, o.paymentStatus, 'owner')}</Pill>
+              {o.source !== 'App' ? (
+                <Pill icon={o.source === 'WhatsApp' ? 'whatsapp' : 'phone'}>{o.source === 'Phone' ? 'Call' : o.source}</Pill>
+              ) : null}
               {o.preferredTime ? (
                 <Pill tone="primary" icon="clock">
                   {`For ${istDayDateTime(o.preferredTime)}`}

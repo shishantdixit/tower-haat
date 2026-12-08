@@ -74,7 +74,7 @@ public sealed class PilotStatsService(IAppDbContext db, TimeProvider time)
         return new PilotStatsResponse(
             businesses.Count(b => b.Status == BusinessStatus.Active),
             residents,
-            orders.Select(o => o.CustomerUserId).Distinct().Count(),
+            orders.Where(o => o.CustomerUserId != null).Select(o => o.CustomerUserId).Distinct().Count(),
             dayStats,
             businessStats);
     }

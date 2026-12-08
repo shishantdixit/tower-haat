@@ -5,9 +5,11 @@ import { errorMessage } from '@/api/client';
 import { useOwnerOrder, useOwnerOrderAction } from '@/api/owner';
 import type { Order, PaymentAction } from '@/api/types';
 import { OrderSummary } from '@/components/order-summary';
+import { useMyKitchen } from '@/api/hooks';
+import { CUSTOMER_UPDATES, customerUpdateMessage, whatsAppChatUrl } from '@/lib/whatsapp';
 import { rupees } from '@/lib/format';
 import { isOpen, isSettled, minutesLeft, nextStepLabel, paymentLabel, statusLabel } from '@/lib/orders';
-import { Button, Callout, Card, CardTitle, Field, Icon, Pill, RoundButton, Row, Screen, Skeleton, Text, colors } from '@/ui';
+import { Button, Callout, Card, CardTitle, Chip, Field, Icon, Pill, RoundButton, Row, Screen, Skeleton, Text, colors } from '@/ui';
 
 /** B-06: accept or reject with a reason, move through the steps, cancel with a reason. B-08: payment. */
 export default function OwnerOrderScreen() {
@@ -17,6 +19,7 @@ export default function OwnerOrderScreen() {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState(false);
+  const kitchen = useMyKitchen().data;
 
   if (order.isPending) {
     return (
@@ -44,7 +47,7 @@ export default function OwnerOrderScreen() {
   return (
     <Screen
       title={`Order #${o.orderNo}`}
-      subtitle={`${statusLabel(o.status, 'owner')} · ${rupees(o.total)}`}
+      subtitle={`${statusLabel(o.status, 'owner')} · ${rupees(o.total)}${o.source === 'App' ? '' : ` · via ${o.source === 'Phone' ? 'call' : o.source}`}`}
       back
       refreshing={order.isRefetching}
       onRefresh={() => void order.refetch()}
@@ -80,15 +83,44 @@ export default function OwnerOrderScreen() {
               Tower {o.tower}, Flat {o.flat} · {o.societyName}
             </Text>
           </View>
-          <RoundButton icon="phone" label="Call" onPress={() => void Linking.openURL(`tel:${o.customerPhone}`)} />
-          <RoundButton
-            icon="whatsapp"
-            label="WhatsApp"
-            color={colors.whatsapp}
-            onPress={() => void Linking.openURL(`https://wa.me/${o.customerPhone.replace('+', '')}`)}
-          />
+          {o.customerPhone ? (
+            <>
+              <RoundButton icon="phone" label="Call" onPress={() => void Linking.openURL(`tel:${o.customerPhone}`)} />
+              <RoundButton
+                icon="whatsapp"
+                label="WhatsApp"
+                color={colors.whatsapp}
+                onPress={() => void Linking.openURL(`https://wa.me/${o.customerPhone.replace('+', '')}`)}
+              />
+            </>
+          ) : null}
         </Row>
       </Card>
+
+      {o.customerPhone ? (
+        <Card style={{ gap: 10 }}>
+          <CardTitle icon="whatsapp">Message on WhatsApp</CardTitle>
+          <Text variant="small" muted style={{ marginTop: -6 }}>
+            {o.source === 'App'
+              ? 'The customer gets app notifications too. Tap to send a ready message if they need one.'
+              : 'Tap to send a ready message about this order.'}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {CUSTOMER_UPDATES.filter((u) => u.kind !== 'payment' || !['Confirmed', 'Collected'].includes(o.payment.status)).map((u) => (
+              <Chip
+                key={u.kind}
+                label={u.label}
+                icon="whatsapp"
+                onPress={() =>
+                  void Linking.openURL(
+                    whatsAppChatUrl(o.customerPhone, customerUpdateMessage(u.kind, o, kitchen?.name ?? o.businessName, kitchen?.upiId ?? null)),
+                  )
+                }
+              />
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <PaymentCard order={o} note={note} setNote={setNote} pay={pay} busy={act.isPending} />
 

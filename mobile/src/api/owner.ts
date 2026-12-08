@@ -8,6 +8,7 @@ import type {
   BusinessSettings,
   BusinessType,
   DeliveryRequestSummary,
+  EnterOrderRequest,
   Order,
   OwnerBusiness,
   OwnerItem,
@@ -131,7 +132,8 @@ export function useKitchenPhotos() {
   };
 }
 
-export const useItems = () => useQuery({ queryKey: ownerKeys.items, queryFn: () => api.get<OwnerItem[]>(`${base}/items`) });
+export const useItems = (enabled = true) =>
+  useQuery({ queryKey: ownerKeys.items, queryFn: () => api.get<OwnerItem[]>(`${base}/items`), enabled });
 
 export function useItemActions() {
   const client = useQueryClient();
@@ -193,6 +195,18 @@ export function useOwnerOrderAction(id: string) {
     },
     onSuccess: (order) => {
       client.setQueryData(ownerKeys.order(id), order);
+      void client.invalidateQueries({ queryKey: ['my-orders'] });
+      void client.invalidateQueries({ queryKey: ownerKeys.prep });
+    },
+  });
+}
+
+export function useEnterOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (request: EnterOrderRequest) => api.post<Order>(`${base}/orders`, request),
+    onSuccess: (order) => {
+      client.setQueryData(ownerKeys.order(order.id), order);
       void client.invalidateQueries({ queryKey: ['my-orders'] });
       void client.invalidateQueries({ queryKey: ownerKeys.prep });
     },

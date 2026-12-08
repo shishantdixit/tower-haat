@@ -66,3 +66,22 @@ public sealed record MenuItem(
     string? PhotoUrl,
     bool IsSoldOut,
     int? RemainingToday);
+
+/// <summary>
+/// What anyone with the kitchen's link sees, signed in or not (shared on WhatsApp): the kitchen, where it
+/// delivers and its menu. No charges, which depend on the viewer's society.
+/// </summary>
+public sealed record PublicKitchen(
+    Guid Id,
+    string Name,
+    string? Description,
+    string CategoryName,
+    string HomeSocietyName,
+    IReadOnlyList<string> DeliverySocieties,
+    bool OrderingEnabled,
+    bool IsOpenNow,
+    string OpensAt,
+    string ClosesAt,
+    string? FssaiNumber,
+    IReadOnlyList<string> PhotoUrls,
+    IReadOnlyList<MenuItem> Items);

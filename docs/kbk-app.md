@@ -81,6 +81,23 @@ The legal text lives in `mobile/src/lib/legal.ts`. After changing it, run `npm r
 - **The API changed:** deploy it first (`publish.cmd` or the Deploy workflow). Keep API changes
   additive so older app versions keep working until people update.
 
+## Kitchen links (open in the app)
+
+Kitchens share `https://<site>/k/<kitchen id>` on WhatsApp. Without the app it shows the menu and the store links; with the app installed the phone opens the kitchen in KBK. For the phone to trust the site, add to the server's `appsettings.Production.json` (or site environment variables):
+
+```json
+"AppLinks": {
+  "AndroidPackage": "com.kbk.khanabanaokamao",
+  "AndroidSha256Fingerprints": [ "<SHA-256 of the Play app signing key, from Play Console → App integrity>" ],
+  "AppleTeamId": "<Apple developer team id>",
+  "IosBundleId": "com.kbk.khanabanaokamao",
+  "PlayStoreUrl": "https://play.google.com/store/apps/details?id=com.kbk.khanabanaokamao",
+  "AppStoreUrl": "https://apps.apple.com/app/id<app id>"
+}
+```
+
+As environment variables: `AppLinks__AndroidSha256Fingerprints__0`, `AppLinks__AppleTeamId`, and so on. Check `https://<site>/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` afterwards. The app's `app.json` lists the host `kbk-haat.runasp.net`; change it there too when the custom domain arrives, and build again.
+
 ## Developing
 
 ```

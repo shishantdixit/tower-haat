@@ -99,7 +99,8 @@ public sealed class OrderViews(IAppDbContext db, OrderNotifications notification
             order.Total,
             order.PaymentMethod,
             Payment(order, business.Name, business.UpiId),
-            history.OrderBy(h => h.At).Select(h => new OrderStepResponse(h.Status, h.Reason, h.At)).ToList());
+            history.OrderBy(h => h.At).Select(h => new OrderStepResponse(h.Status, h.Reason, h.At)).ToList(),
+            order.Source);
     }
 
     public async Task<List<OrderSummaryResponse>> ToSummariesAsync(List<Order> orders, CancellationToken cancellationToken)
@@ -126,7 +127,8 @@ public sealed class OrderViews(IAppDbContext db, OrderNotifications notification
                 string.Join(", ", o.Items.Select(i => $"{i.Quantity} × {i.NameSnapshot}")),
                 o.Total,
                 o.PaymentMethod,
-                o.Payment.Status))
+                o.Payment.Status,
+                o.Source))
             .ToList();
     }
 

@@ -345,6 +345,41 @@ export interface Order {
   paymentMethod: PaymentMethod;
   payment: Payment;
   history: OrderStep[];
+  source: OrderSource;
+}
+
+/** Where an order came from: the app, or the owner entering one taken elsewhere. */
+export type OrderSource = 'App' | 'WhatsApp' | 'Phone' | 'Other';
+
+export interface EnterOrderRequest {
+  customerName: string;
+  customerPhone: string | null;
+  societyId: string;
+  tower: string;
+  flat: string;
+  items: { itemId: string; quantity: number }[];
+  note: string | null;
+  paymentMethod: PaymentMethod;
+  source: Exclude<OrderSource, 'App'>;
+  deliveryCharge: number | null;
+  idempotencyKey: string;
+}
+
+/** A kitchen as its public link shows it, to anyone. */
+export interface PublicKitchen {
+  id: string;
+  name: string;
+  description: string | null;
+  categoryName: string;
+  homeSocietyName: string;
+  deliverySocieties: string[];
+  orderingEnabled: boolean;
+  isOpenNow: boolean;
+  opensAt: string;
+  closesAt: string;
+  fssaiNumber: string | null;
+  photoUrls: string[];
+  items: MenuItem[];
 }
 
 export interface OrderSummary {
@@ -364,6 +399,7 @@ export interface OrderSummary {
   total: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  source: OrderSource;
 }
 
 export type OwnerOrderTab = 'New' | 'Preparing' | 'OutForDelivery' | 'Done';

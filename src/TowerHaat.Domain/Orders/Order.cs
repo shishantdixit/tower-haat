@@ -24,7 +24,7 @@ public class Order : Entity
 
     public Order(
         Business business,
-        Guid customerUserId,
+        Guid? customerUserId,
         int orderNo,
         OrderCustomer customer,
         IReadOnlyList<(Catalog.CatalogItem Item, int Quantity)> lines,
@@ -33,7 +33,9 @@ public class Order : Entity
         string? note,
         PaymentMethod paymentMethod,
         Guid idempotencyKey,
-        DateTime now)
+        DateTime now,
+        OrderSource source = OrderSource.App,
+        Guid? placedByUserId = null)
     {
         if (lines.Count == 0)
         {
@@ -43,6 +45,7 @@ public class Order : Entity
         CustomerSocietyId = customer.SocietyId;
         BusinessId = business.Id;
         CustomerUserId = customerUserId;
+        Source = source;
         OrderNo = orderNo;
         CustomerName = customer.Name;
         CustomerPhone = customer.Phone;
@@ -64,7 +67,36 @@ public class Order : Entity
         Subtotal = _items.Sum(i => i.LineTotal);
         DeliveryCharge = deliveryCharge;
         Total = Subtotal + DeliveryCharge;
-        Record(OrderStatus.Placed, customerUserId, reason: null, now);
+        Record(OrderStatus.Placed, placedByUserId ?? customerUserId, reason: null, now);
+    }
+
+    /// <summary>
+    /// An order the owner took on WhatsApp, by phone or in person and enters so all orders are in one
+    /// place. It has no customer account (no app notifications) and starts accepted.
+    /// </summary>
+    public static Order TakenByOwner(
+        Business business,
+        int orderNo,
+        OrderCustomer customer,
+        IReadOnlyList<(Catalog.CatalogItem Item, int Quantity)> lines,
+        decimal deliveryCharge,
+        DateTime? preferredTime,
+        string? note,
+        PaymentMethod paymentMethod,
+        Guid idempotencyKey,
+        OrderSource source,
+        DateTime now)
+    {
+        if (source == OrderSource.App)
+        {
+            throw new InvalidOperationException("An order entered by the owner comes from WhatsApp, a call or elsewhere.");
+        }
+
+        var order = new Order(
+            business, null, orderNo, customer, lines, deliveryCharge, preferredTime, note, paymentMethod, idempotencyKey, now,
+            source, business.OwnerUserId);
+        order.Accept(business.OwnerUserId, now);
+        return order;
     }
 
     /// <summary>The customer's society at order time.</summary>
@@ -72,7 +104,10 @@ public class Order : Entity
 
     public Guid BusinessId { get; private set; }
 
-    public Guid CustomerUserId { get; private set; }
+    /// <summary>The customer's account; none for orders the owner entered (<see cref="Source"/> not App).</summary>
+    public Guid? CustomerUserId { get; private set; }
+
+    public OrderSource Source { get; private set; }
 
     /// <summary>Sequential per business, shown as #12.</summary>
     public int OrderNo { get; private set; }

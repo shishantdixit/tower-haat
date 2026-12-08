@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useMyKitchen } from '@/api/hooks';
-import { useDeliveryRequests, useOwnerOrders, useSetOpen } from '@/api/owner';
+import { useDeliveryRequests, useItems, useOwnerOrders, useSetOpen } from '@/api/owner';
+import { kitchenLink } from '@/lib/links';
+import { todaysMenuMessage, whatsAppShareUrl } from '@/lib/whatsapp';
 import { errorMessage } from '@/api/client';
 import { NotificationsCard } from '@/components/notifications-card';
 import { Tile, Tiles } from '@/components/tile';
@@ -16,7 +18,20 @@ export default function KitchenTab() {
   const orders = useOwnerOrders('New', active && !!k?.orderingEnabled);
   const requests = useDeliveryRequests(!!k);
   const setOpen = useSetOpen();
+  const items = useItems(!!k?.orderingEnabled);
   const asked = (requests.data ?? []).reduce((n, r) => n + r.count, 0);
+
+  const shareMenu = async () => {
+    if (!k) {
+      return;
+    }
+    const text = todaysMenuMessage(k.name, items.data ?? [], kitchenLink(k.id));
+    try {
+      await Linking.openURL(whatsAppShareUrl(text));
+    } catch {
+      await Share.share({ message: text });
+    }
+  };
 
   if (kitchen.isPending) {
     return (
@@ -120,6 +135,10 @@ export default function KitchenTab() {
         </Row>
       ) : null}
 
+      {active && k.orderingEnabled ? (
+        <Button title="Share today's menu on WhatsApp" icon="whatsapp" kind="green" disabled={items.isPending} onPress={() => void shareMenu()} />
+      ) : null}
+
       {active ? <NotificationsCard what="new order alerts" /> : null}
 
       {k.status !== 'Deactivated' ? (
@@ -127,6 +146,8 @@ export default function KitchenTab() {
           {active && k.orderingEnabled ? <Tile icon="file-text" title="Orders" text="Accept and update" href="/owner/orders" /> : null}
           {active && k.orderingEnabled ? <Tile icon="package" title="Prep list" text="What to cook today" href="/owner/prep" /> : null}
           {k.orderingEnabled ? <Tile icon="list" title="Menu" text="Dishes and prices" href="/owner/menu" /> : null}
+          {active && k.orderingEnabled ? <Tile icon="plus-square" title="Add an order" text="Taken on WhatsApp or a call" href="/owner/new-order" /> : null}
+          <Tile icon="share-2" title="Share your kitchen" text="Menu for WhatsApp, link and QR" href="/owner/share" />
           <Tile
             icon="map"
             title="Delivery societies"

@@ -160,6 +160,89 @@ public sealed class OwnerOrderService(IAppDbContext db, OrderViews views, OrderN
         return await views.ToResponseAsync(order, cancellationToken);
     }
 
+    /// <summary>
+    /// An order the owner took on WhatsApp, a call or in person, entered so every order is in one place:
+    /// the same prep list, payments and history. It starts accepted; the owner decides what they can
+    /// make, so hours and daily limits are not checked. Delivery charge: the given one, else the
+    /// customer's society's (or the kitchen's own).
+    /// </summary>
+    public async Task<OrderResponse> EnterAsync(Guid userId, EnterOrderRequest request, CancellationToken cancellationToken)
+    {
+        var business = await db.Businesses
+            .Include(b => b.DeliveryAreas)
+            .SingleOrDefaultAsync(b => b.OwnerUserId == userId, cancellationToken)
+            ?? throw new AppException(ErrorKind.NotFound, "You have not registered a business yet.");
+        if (business.Status != BusinessStatus.Active)
+        {
+            throw new AppException(ErrorKind.Validation, "Your kitchen takes orders once it is approved.");
+        }
+
+        var existing = await db.Orders
+            .Include(o => o.Items).Include(o => o.Payment).Include(o => o.History)
+            .SingleOrDefaultAsync(o => o.BusinessId == business.Id && o.IdempotencyKey == request.IdempotencyKey, cancellationToken);
+        if (existing is not null)
+        {
+            return await views.ToResponseAsync(existing, cancellationToken);
+        }
+
+        if (request.Source == OrderSource.App)
+        {
+            throw new AppException(ErrorKind.Validation, "Choose where the order came from: WhatsApp, a call or other.");
+        }
+        var society = await db.Societies.SingleOrDefaultAsync(s => s.Id == request.SocietyId && s.IsActive, cancellationToken)
+            ?? throw new AppException(ErrorKind.Validation, "Choose the customer's society.");
+        var name = Validate.Required(request.CustomerName, "Customer name", 80);
+        var phone = string.Empty;
+        if (!string.IsNullOrWhiteSpace(request.CustomerPhone) && !Domain.Users.PhoneNumber.TryNormalize(request.CustomerPhone, out phone))
+        {
+            throw new AppException(ErrorKind.Validation, "Enter a valid 10-digit mobile number, or leave it empty.");
+        }
+        var tower = Validate.Required(request.Tower, "Tower", 50);
+        var flat = Validate.Required(request.Flat, "Flat", 20);
+
+        var quantities = (request.Items ?? [])
+            .GroupBy(l => l.ItemId)
+            .Select(g => (ItemId: g.Key, Quantity: g.Sum(l => l.Quantity)))
+            .ToList();
+        if (quantities.Count == 0 || quantities.Any(q => q.Quantity is < 1 or > OrderItem.MaxQuantity))
+        {
+            throw new AppException(ErrorKind.Validation, $"Add dishes, 1 to {OrderItem.MaxQuantity} of each.");
+        }
+        var ids = quantities.Select(q => q.ItemId).ToList();
+        var items = await db.CatalogItems
+            .Where(i => i.BusinessId == business.Id && ids.Contains(i.Id))
+            .ToDictionaryAsync(i => i.Id, cancellationToken);
+        if (items.Count != ids.Count)
+        {
+            throw new AppException(ErrorKind.Validation, "A dish is no longer on your menu.");
+        }
+
+        var charge = request.DeliveryCharge is { } given
+            ? Validate.Amount(given, "Delivery charge", 10_000)
+            : business.ChargesFor(society.Id).DeliveryCharge;
+        var customer = new OrderCustomer(name, phone, society.Id, society.Name, tower, flat);
+        var lines = quantities.Select(q => (items[q.ItemId], q.Quantity)).ToList();
+        var note = Validate.Optional(request.Note, "Note", OrderService.MaxNoteLength);
+        var now = time.GetUtcNow().UtcDateTime;
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var orderNo = (await db.Orders.Where(o => o.BusinessId == business.Id).MaxAsync(o => (int?)o.OrderNo, cancellationToken) ?? 0) + 1;
+            var order = Order.TakenByOwner(
+                business, orderNo, customer, lines, charge, null, note, request.PaymentMethod, request.IdempotencyKey, request.Source, now);
+            db.Orders.Add(order);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return await views.ToResponseAsync(order, cancellationToken);
+            }
+            catch (DbUpdateException) when (attempt < 3)
+            {
+                db.DiscardPendingChanges();
+            }
+        }
+    }
+
     private async Task<Business> MyBusinessAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Businesses.SingleOrDefaultAsync(b => b.OwnerUserId == userId, cancellationToken)
         ?? throw new AppException(ErrorKind.NotFound, "You have not registered a business yet.");

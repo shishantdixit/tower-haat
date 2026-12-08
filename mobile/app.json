@@ -22,7 +22,10 @@
         "NSPhotoLibraryUsageDescription": "Choose photos of your kitchen and dishes.",
         "NSCameraUsageDescription": "Take photos of your kitchen and dishes.",
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "associatedDomains": [
+        "applinks:kbk-haat.runasp.net"
+      ]
     },
     "android": {
       "package": "com.kbk.khanabanaokamao",
@@ -35,7 +38,24 @@
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "kbk-haat.runasp.net",
+              "pathPrefix": "/k/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "output": "single",

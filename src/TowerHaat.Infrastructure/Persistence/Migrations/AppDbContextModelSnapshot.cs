@@ -621,7 +621,7 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CustomerSocietyId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CustomerUserId")
+                    b.Property<Guid?>("CustomerUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("DeliveryCharge")
@@ -660,6 +660,9 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -689,7 +692,8 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                     b.HasIndex("BusinessId", "Status");
 
                     b.HasIndex("CustomerUserId", "IdempotencyKey")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[CustomerUserId] IS NOT NULL");
 
                     b.HasIndex("Status", "PlacedAt");
 
@@ -1082,8 +1086,7 @@ namespace TowerHaat.Infrastructure.Persistence.Migrations
                     b.HasOne("TowerHaat.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("CustomerUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("TowerHaat.Domain.Orders.OrderItem", b =>
