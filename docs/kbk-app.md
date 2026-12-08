@@ -20,6 +20,13 @@ The app lives in `mobile/` (Expo, React Native, TypeScript). It talks to the API
 
 ## Try it on your phone (Android test build)
 
+Easiest: double-click `mobile\publish.cmd` (or run it in a terminal). It installs packages, signs
+you in to Expo, links the project the first time, builds the APK in Expo's cloud and saves it in
+`mobile\dist\`. `publish.cmd /local` builds on your PC instead (needs Android Studio; signed with a
+test key, so only for testers), and `/api <url>` points a local build at another server.
+
+By hand:
+
 ```
 npx eas-cli@latest build --profile preview --platform android
 ```

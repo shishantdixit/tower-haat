@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+
+# Native projects made by "expo prebuild" (publish.cmd /local)
+/android
+/ios
+*.apk
+*.aab
