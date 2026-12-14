@@ -1,5 +1,7 @@
 # Deploying TowerHaat on MonsterASP
 
+> **Quick way (Windows):** put the site's Web Deploy file from the MonsterASP panel (`*.publishSettings`) in the repository folder and run `deploy-backend.cmd`. The first run asks for the database connection string and your phone number, writes `appsettings.Staging.json` there (gitignored) with fresh keys, and every run uploads it and deploys the site as Staging (sign-in codes shown until SMS is live). `build-apk.cmd` builds the Android app for it.
+
 Two sites on the same plan: **staging** (`staging.towerhaat.com`) to try every release first, and
 **production** (`towerhaat.com`). Each has its own SQL Server database. The app is one ASP.NET Core
 site that also serves the public home page, privacy notice and terms the app stores link to. The app itself is installed from the stores (see `docs/kbk-app.md`).

@@ -118,6 +118,17 @@ rem processes and a win-x64 build cannot load there. A self-contained build must
 if "%SELF_CONTAINED%"=="true" (set "RUNTIME_ARGS=--runtime win-x86 --self-contained true") else (set "RUNTIME_ARGS=--self-contained false")
 call dotnet publish src\TowerHaat.Api --configuration Release --output publish %RUNTIME_ARGS% -p:EnvironmentName=%ENV_NAME% || goto failed
 
+rem SERVER_SETTINGS (set by deploy-backend.cmd) names a local settings file to upload as
+rem appsettings.<environment>.json first; the main sync below never touches that file.
+if not defined SERVER_SETTINGS goto deploy
+echo.
+echo === Uploading %SERVER_SETTINGS% as appsettings.%ENV_NAME%.json ===
+"%MSDEPLOY%" -verb:sync ^
+  -source:contentPath="%CD%\%SERVER_SETTINGS%" ^
+  -dest:contentPath="%WEBDEPLOY_SITE%/appsettings.%ENV_NAME%.json",computerName="%WEBDEPLOY_URL%",userName="%WEBDEPLOY_USERNAME%",password="%WEBDEPLOY_PASSWORD%",authType=Basic ^
+  -allowUntrusted || goto failed
+
+:deploy
 rem AppOffline stops the site while files are copied; DoNotDeleteRule and the App_Data skip keep
 rem uploaded photos, logs, backups and the settings file on the server.
 echo.
