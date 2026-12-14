@@ -145,6 +145,35 @@ echo Using %SDK_LINK% for the Android SDK ^(its own path has a space^).
 set "ANDROID_HOME=%SDK_LINK%"
 set "ANDROID_SDK_ROOT=%SDK_LINK%"
 :sdk_ok
+
+rem Some native file names run past 260 characters even from D:\kbk (react-native-gesture-handler's
+rem nest deeply). That needs Windows long paths switched on and ninja 1.12 or later, which can use
+rem them; the SDK's CMake 3.22 ships ninja 1.10.
+reg query "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem" /v LongPathsEnabled 2>nul | find "0x1" >nul
+if not errorlevel 1 goto long_paths_ok
+echo.
+echo The build needs Windows long file paths. Windows now asks for permission to switch them on.
+powershell -NoProfile -Command "Start-Process reg.exe -Verb RunAs -Wait -ArgumentList 'add','HKLM\SYSTEM\CurrentControlSet\Control\FileSystem','/v','LongPathsEnabled','/t','REG_DWORD','/d','1','/f'"
+reg query "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem" /v LongPathsEnabled 2>nul | find "0x1" >nul
+if not errorlevel 1 goto long_paths_ok
+echo Long paths are still off. Run this in a Command Prompt opened as administrator, then try again:
+echo   reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f
+exit /b 1
+:long_paths_ok
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference = 'Stop';" ^
+  "$old = @(Get-ChildItem -Path (Join-Path $env:ANDROID_HOME 'cmake\*\bin\ninja.exe') -ErrorAction SilentlyContinue | Where-Object { [version]((& $_.FullName --version) -replace '[^0-9.]','') -lt [version]'1.12' });" ^
+  "if ($old.Count -eq 0) { exit 0 };" ^
+  "Write-Host 'Updating ninja to 1.12.1 so the build can use long paths...';" ^
+  "$zip = Join-Path $env:TEMP 'kbk-ninja-win.zip'; $dir = Join-Path $env:TEMP 'kbk-ninja-1.12.1';" ^
+  "Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip' -OutFile $zip;" ^
+  "Expand-Archive -Force -LiteralPath $zip -DestinationPath $dir;" ^
+  "foreach ($n in $old) { Copy-Item -Force -LiteralPath $n.FullName -Destination ($n.FullName -replace 'ninja\.exe$','ninja-1.10.exe'); Copy-Item -Force -LiteralPath (Join-Path $dir 'ninja.exe') -Destination $n.FullName; Write-Host ('  ' + $n.FullName) }"
+if errorlevel 1 (
+  echo Could not update ninja. Use the cloud build instead: publish.cmd /cloud
+  exit /b 1
+)
+
 if not defined JAVA_HOME if exist "%ProgramFiles%\Android\Android Studio\jbr" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
 if not defined JAVA_HOME (
   echo Java was not found. Install Android Studio, or set JAVA_HOME to a Java 17 JDK.
@@ -164,7 +193,9 @@ echo === Building the APK for %API_URL% ^(10 to 20 minutes the first time^)
 set "NODE_ENV=production"
 pushd android
 echo The full build output goes to mobile\dist\build-log.txt
-call gradlew.bat assembleRelease --console=plain > "..\dist\build-log.txt" 2>&1
+rem Only arm64-v8a, which every current Android phone uses: a quarter of the native build time
+rem and a much smaller APK.
+call gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain > "..\dist\build-log.txt" 2>&1
 set "GRADLE=%ERRORLEVEL%"
 popd
 if "%GRADLE%"=="0" goto gradle_ok
