@@ -130,10 +130,19 @@ echo.
 echo === Building the APK for %API_URL% ^(10 to 20 minutes the first time^)
 set "NODE_ENV=production"
 pushd android
-call gradlew.bat assembleRelease
+echo The full build output goes to mobile\dist\build-log.txt
+call gradlew.bat assembleRelease --console=plain > "..\dist\build-log.txt" 2>&1
 set "GRADLE=%ERRORLEVEL%"
 popd
-if not "%GRADLE%"=="0" exit /b 1
+if "%GRADLE%"=="0" goto gradle_ok
+echo.
+echo === The build failed. What went wrong:
+powershell -NoProfile -Command ^
+  "$f = 'dist\build-log.txt'; $errors = Select-String -LiteralPath $f -Pattern 'error:' | Select-Object -First 12 | ForEach-Object { $_.Line }; $wrong = Select-String -LiteralPath $f -Pattern 'What went wrong' -Context 0,4 | ForEach-Object { $_.ToString() }; if ($errors -or $wrong) { $errors; $wrong } else { Get-Content -LiteralPath $f -Tail 40 }"
+echo.
+echo Send mobile\dist\build-log.txt to get help with it.
+exit /b 1
+:gradle_ok
 copy /y "android\app\build\outputs\apk\release\app-release.apk" "%APK%" >nul || exit /b 1
 echo.
 echo Note: a local build is signed with a test key. Fine for testers; for Google Play use the cloud
