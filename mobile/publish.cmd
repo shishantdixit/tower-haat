@@ -8,6 +8,7 @@ rem                               a local build that talks to another API (cloud
 rem
 rem The APK is saved in mobile\dist\. Needs Node.js 24.
 setlocal EnableExtensions DisableDelayedExpansion
+set "ALL_ARGS=%*"
 cd /d "%~dp0"
 
 set "MODE=cloud"
@@ -32,6 +33,23 @@ echo Usage: publish.cmd [/cloud ^| /local] [/api URL]
 exit /b 2
 :args_done
 
+rem A local build runs from a short drive letter (subst): the native C++ build puts the project
+rem path twice into its file names, and Windows tools refuse paths over 260 characters.
+if /i not "%MODE%"=="local" goto path_ok
+if defined KBK_REAL_DIR goto path_ok
+for %%I in ("%~dp0..") do set "ROOT=%%~fI"
+set "DRIVE="
+for %%L in (K L M N O P Q R S T U V W X Y Z) do if not defined DRIVE if not exist %%L:\ set "DRIVE=%%L:"
+if not defined DRIVE goto path_ok
+subst %DRIVE% "%ROOT%" >nul 2>&1 || goto path_ok
+echo Building from %DRIVE%\ ^(a short name for %ROOT%^) to keep file paths short.
+set "KBK_REAL_DIR=%~dp0"
+call "%DRIVE%\mobile\publish.cmd" %ALL_ARGS%
+set "RC=%ERRORLEVEL%"
+subst %DRIVE% /d >nul 2>&1
+exit /b %RC%
+:path_ok
+
 where node >nul 2>&1 || (
   echo Node.js is not installed. Get Node.js 24 from https://nodejs.org and run this again.
   exit /b 1
@@ -41,9 +59,19 @@ for /f %%D in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmm"'
 if not exist dist mkdir dist
 set "APK=dist\kbk-%STAMP%.apk"
 
+rem Stop Gradle left running by an earlier build: it keeps files in node_modules locked.
+if /i "%MODE%"=="local" if exist android\gradlew.bat (
+  pushd android
+  call gradlew.bat --stop >nul 2>&1
+  popd
+)
+
 echo.
 echo === Installing packages
 call npm ci || exit /b 1
+rem Native build folders from an earlier run point at old paths: start them afresh.
+for /d %%D in (node_modules\*) do if exist "%%D\android\.cxx" rmdir /s /q "%%D\android\.cxx"
+for /d %%S in (node_modules\@*) do for /d %%D in ("%%S\*") do if exist "%%D\android\.cxx" rmdir /s /q "%%D\android\.cxx"
 
 if /i "%MODE%"=="local" goto local
 
@@ -149,9 +177,11 @@ echo Note: a local build is signed with a test key. Fine for testers; for Google
 echo build, so updates are always signed with the same key.
 
 :done
+set "SHOW=%CD%\%APK%"
+if defined KBK_REAL_DIR set "SHOW=%KBK_REAL_DIR%%APK%"
 echo.
-echo === Done: %CD%\%APK%
+echo === Done: %SHOW%
 echo Send this file to the phone ^(WhatsApp, Drive or USB^) and open it to install. Android asks once
 echo to allow installing apps from that source.
-explorer /select,"%CD%\%APK%"
+explorer /select,"%SHOW%"
 exit /b 0
