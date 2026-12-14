@@ -1,7 +1,8 @@
 @echo off
 rem Builds the KBK API and deploys it to MonsterASP with Web Deploy, like the GitHub "Deploy" workflow.
 rem
-rem   publish.cmd [staging^|production] [/self-contained] [/skip-tests]
+rem   publish.cmd [staging^|production] [/self-contained] [/tests ^| /skip-tests]
+rem   Without /tests or /skip-tests it asks whether to run the tests.
 rem
 rem Credentials come from publish.staging.local.cmd or publish.production.local.cmd next to this
 rem file (gitignored; the first run writes a template). Needs the .NET SDK and Web Deploy
@@ -14,9 +15,9 @@ set "SELF_CONTAINED=false"
 set "SKIP_TESTS="
 :args
 if "%~1"=="" goto args_done
-if /i "%~1"=="staging" (set "TARGET=staging") else if /i "%~1"=="production" (set "TARGET=production") else if /i "%~1"=="/self-contained" (set "SELF_CONTAINED=true") else if /i "%~1"=="/skip-tests" (set "SKIP_TESTS=1") else (
+if /i "%~1"=="staging" (set "TARGET=staging") else if /i "%~1"=="production" (set "TARGET=production") else if /i "%~1"=="/self-contained" (set "SELF_CONTAINED=true") else if /i "%~1"=="/skip-tests" (set "SKIP_TESTS=1") else if /i "%~1"=="/tests" (set "SKIP_TESTS=0") else (
   echo Unknown argument: %~1
-  echo Usage: publish.cmd [staging^|production] [/self-contained] [/skip-tests]
+  echo Usage: publish.cmd [staging^|production] [/self-contained] [/tests ^| /skip-tests]
   exit /b 2
 )
 shift
@@ -103,7 +104,11 @@ if /i "%TARGET%"=="production" if /i not "%CONFIRM%"=="yes" (
 echo.
 echo === Deploying to %TARGET% (%SITE_URL%) ===
 
-if defined SKIP_TESTS goto build
+if "%SKIP_TESTS%"=="" (
+  choice /c YN /m "Run the tests first"
+  if errorlevel 2 (set "SKIP_TESTS=1") else (set "SKIP_TESTS=0")
+)
+if "%SKIP_TESTS%"=="1" goto build
 echo.
 echo === Tests ===
 call dotnet test --configuration Release || goto failed

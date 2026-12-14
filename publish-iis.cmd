@@ -2,7 +2,7 @@
 rem Builds the KBK API and runs it on this PC's IIS for development, so the app on a phone in the
 rem same Wi-Fi can use it. The site runs as Development: sign-in codes are shown in the app.
 rem
-rem   publish-iis.cmd [/skip-tests]
+rem   publish-iis.cmd [/tests ^| /skip-tests]     (without either, it asks)
 rem
 rem Run as administrator. Needs IIS, the ASP.NET Core Hosting Bundle for .NET 10, the .NET SDK and
 rem SQL Server Express (or another SQL Server). Settings: iis.local.cmd next to this file
@@ -12,6 +12,7 @@ cd /d "%~dp0"
 
 set "SKIP_TESTS="
 if /i "%~1"=="/skip-tests" set "SKIP_TESTS=1"
+if /i "%~1"=="/tests" set "SKIP_TESTS=0"
 
 net session >nul 2>&1 || (
   echo Run this as administrator: right-click Command Prompt, "Run as administrator".
@@ -50,7 +51,11 @@ if not exist "%SETTINGS%" (
 call "%SETTINGS%"
 if not defined DB_CONNECTION set "DB_CONNECTION=Server=%DB_SERVER%;Database=%DB_NAME%;Trusted_Connection=True;TrustServerCertificate=True"
 
-if defined SKIP_TESTS goto build
+if "%SKIP_TESTS%"=="" (
+  choice /c YN /m "Run the tests first"
+  if errorlevel 2 (set "SKIP_TESTS=1") else (set "SKIP_TESTS=0")
+)
+if "%SKIP_TESTS%"=="1" goto build
 echo.
 echo === Tests ===
 call dotnet test --configuration Release || goto failed

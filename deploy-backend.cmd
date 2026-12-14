@@ -1,7 +1,7 @@
 @echo off
 rem Publishes the KBK backend to MonsterASP (kbk-haat.runasp.net).
 rem
-rem   deploy-backend.cmd [/skip-tests]
+rem   deploy-backend.cmd [/tests ^| /skip-tests]     (without either, it asks whether to run the tests)
 rem
 rem Put the Web Deploy file downloaded from the MonsterASP panel (*.publishSettings) in this folder.
 rem The site runs as Staging, so the app shows sign-in codes until SMS is set up. The first run asks
