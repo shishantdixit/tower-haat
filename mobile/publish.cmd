@@ -99,6 +99,21 @@ if not defined ANDROID_HOME (
   echo open it once so it downloads the SDK, then run this again.
   exit /b 1
 )
+rem The NDK's C++ build breaks when the SDK path has a space (C:\Users\THIS PC\...): Windows then
+rem runs clang++ by its short name (CLANG_~1.EXE), which links without the C++ library ("undefined
+rem symbol: operator new"). Use a link to the same folder whose path has no space.
+if "%ANDROID_HOME: =%"=="%ANDROID_HOME%" goto sdk_ok
+set "SDK_LINK=%SystemDrive%\kbk-android-sdk"
+if not exist "%SDK_LINK%" mklink /J "%SDK_LINK%" "%ANDROID_HOME%" >nul
+if not exist "%SDK_LINK%\platform-tools" (
+  echo The Android SDK path has a space and a link without one could not be made.
+  echo Move the SDK to a folder without spaces ^(Android Studio: Settings, Android SDK^), then run this again.
+  exit /b 1
+)
+echo Using %SDK_LINK% for the Android SDK ^(its own path has a space^).
+set "ANDROID_HOME=%SDK_LINK%"
+set "ANDROID_SDK_ROOT=%SDK_LINK%"
+:sdk_ok
 if not defined JAVA_HOME if exist "%ProgramFiles%\Android\Android Studio\jbr" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
 if not defined JAVA_HOME (
   echo Java was not found. Install Android Studio, or set JAVA_HOME to a Java 17 JDK.
