@@ -134,6 +134,8 @@ if (app.Environment.IsProduction())
     app.UseHttpsRedirection();
 }
 
+app.UseRetiredWebApp();
+
 // wwwroot holds the public home page, privacy notice and terms (the app itself is on the phones).
 app.UseDefaultFiles();
 app.UseStaticFiles(StaticFileCaching.Options());

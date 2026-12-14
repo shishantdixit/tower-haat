@@ -64,6 +64,22 @@ public sealed class PublicKitchenPageTests(TowerHaatFactory factory) : IClassFix
     }
 
     [Fact]
+    public async Task Old_web_app_unregisters_itself_and_its_pages_go_home()
+    {
+        var browser = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/ngsw.json", _ct)).StatusCode);
+        Assert.Contains("registration.unregister()", await browser.GetStringAsync("/ngsw-worker.js", _ct));
+
+        var page = new HttpRequestMessage(HttpMethod.Get, "/customer");
+        page.Headers.Accept.ParseAdd("text/html");
+        var response = await browser.SendAsync(page, _ct);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/api/nothing-here", _ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task App_link_files_are_hidden_until_configured()
     {
         var client = factory.CreateHttpsClient();
