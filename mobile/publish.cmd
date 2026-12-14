@@ -35,22 +35,22 @@ echo Usage: publish.cmd [/cloud ^| /local] [/api URL]
 exit /b 2
 :args_done
 
-rem A local build runs from a short drive letter (subst): the native C++ build puts the project
-rem path twice into its file names, and Windows tools refuse paths over 260 characters.
+rem A local build runs from a copy in a short folder (D:\kbk on the project's drive): the native
+rem C++ build puts the project path twice into its file names, and Windows tools refuse paths over
+rem 260 characters. A real folder, not a drive letter or a link, because Node and Gradle resolve
+rem those back to the long path and then see two different roots.
 if /i not "%MODE%"=="local" goto path_ok
 if defined KBK_REAL_DIR goto path_ok
-for %%I in ("%SCRIPT_DIR%..") do set "ROOT=%%~fI"
-set "DRIVE="
-for %%L in (K L M N O P Q R S T U V W X Y Z) do if not defined DRIVE if not exist %%L:\ set "DRIVE=%%L:"
-if not defined DRIVE goto path_ok
-subst %DRIVE% "%ROOT%" >nul 2>&1 || goto path_ok
-echo Building from %DRIVE%\ ^(a short name for %ROOT%^) to keep file paths short.
+set "BUILD_DIR=%SCRIPT_DIR:~0,2%\kbk"
+echo Copying the app to %BUILD_DIR% to keep file paths short...
+robocopy "%SCRIPT_DIR:~0,-1%" "%BUILD_DIR%" /MIR /XD node_modules android ios dist .expo .claude /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 (
+  echo Could not copy the app to %BUILD_DIR%.
+  exit /b 1
+)
 set "KBK_REAL_DIR=%SCRIPT_DIR%"
-if not exist "%DRIVE%\mobile\publish.cmd" (subst %DRIVE% /d >nul 2>&1 & goto path_ok)
-call "%DRIVE%\mobile\publish.cmd" %ALL_ARGS%
-set "RC=%ERRORLEVEL%"
-subst %DRIVE% /d >nul 2>&1
-exit /b %RC%
+call "%BUILD_DIR%\publish.cmd" %ALL_ARGS%
+exit /b %ERRORLEVEL%
 :path_ok
 
 where node >nul 2>&1 || (
@@ -155,6 +155,8 @@ echo.
 echo === Making the Android project
 rem Set before prebuild: app.config.js allows plain http when the API address uses it.
 set "EXPO_PUBLIC_API_URL=%API_URL%"
+rem CI=1: no questions (the short-folder copy is not a git repository).
+set "CI=1"
 call npx expo prebuild --platform android --clean --no-install || exit /b 1
 
 echo.
@@ -171,6 +173,10 @@ echo === The build failed. What went wrong:
 powershell -NoProfile -Command ^
   "$f = 'dist\build-log.txt'; $errors = Select-String -LiteralPath $f -Pattern 'error:' | Select-Object -First 12 | ForEach-Object { $_.Line }; $wrong = Select-String -LiteralPath $f -Pattern 'What went wrong' -Context 0,4 | ForEach-Object { $_.ToString() }; if ($errors -or $wrong) { $errors; $wrong } else { Get-Content -LiteralPath $f -Tail 40 }"
 echo.
+if defined KBK_REAL_DIR (
+  if not exist "%KBK_REAL_DIR%dist" mkdir "%KBK_REAL_DIR%dist"
+  copy /y "dist\build-log.txt" "%KBK_REAL_DIR%dist\build-log.txt" >nul
+)
 echo Send mobile\dist\build-log.txt to get help with it.
 exit /b 1
 :gradle_ok
@@ -181,7 +187,10 @@ echo build, so updates are always signed with the same key.
 
 :done
 set "SHOW=%CD%\%APK%"
-if defined KBK_REAL_DIR set "SHOW=%KBK_REAL_DIR%%APK%"
+if not defined KBK_REAL_DIR goto show
+if not exist "%KBK_REAL_DIR%dist" mkdir "%KBK_REAL_DIR%dist"
+copy /y "%APK%" "%KBK_REAL_DIR%%APK%" >nul && set "SHOW=%KBK_REAL_DIR%%APK%"
+:show
 echo.
 echo === Done: %SHOW%
 echo Send this file to the phone ^(WhatsApp, Drive or USB^) and open it to install. Android asks once
