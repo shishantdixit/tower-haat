@@ -8,8 +8,10 @@ rem                               a local build that talks to another API (cloud
 rem
 rem The APK is saved in mobile\dist\. Needs Node.js 24.
 setlocal EnableExtensions DisableDelayedExpansion
+rem Saved before "shift", which also shifts %0 and so changes %~dp0.
 set "ALL_ARGS=%*"
-cd /d "%~dp0"
+set "SCRIPT_DIR=%~dp0"
+cd /d "%SCRIPT_DIR%"
 
 set "MODE=cloud"
 set "API_URL=https://kbk-haat.runasp.net"
@@ -37,13 +39,14 @@ rem A local build runs from a short drive letter (subst): the native C++ build p
 rem path twice into its file names, and Windows tools refuse paths over 260 characters.
 if /i not "%MODE%"=="local" goto path_ok
 if defined KBK_REAL_DIR goto path_ok
-for %%I in ("%~dp0..") do set "ROOT=%%~fI"
+for %%I in ("%SCRIPT_DIR%..") do set "ROOT=%%~fI"
 set "DRIVE="
 for %%L in (K L M N O P Q R S T U V W X Y Z) do if not defined DRIVE if not exist %%L:\ set "DRIVE=%%L:"
 if not defined DRIVE goto path_ok
 subst %DRIVE% "%ROOT%" >nul 2>&1 || goto path_ok
 echo Building from %DRIVE%\ ^(a short name for %ROOT%^) to keep file paths short.
-set "KBK_REAL_DIR=%~dp0"
+set "KBK_REAL_DIR=%SCRIPT_DIR%"
+if not exist "%DRIVE%\mobile\publish.cmd" (subst %DRIVE% /d >nul 2>&1 & goto path_ok)
 call "%DRIVE%\mobile\publish.cmd" %ALL_ARGS%
 set "RC=%ERRORLEVEL%"
 subst %DRIVE% /d >nul 2>&1
